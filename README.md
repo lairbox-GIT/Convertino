@@ -14,7 +14,13 @@
 
 \---
 
+<p align="center">
+  <img src="assets/grumpyware-badge.jpg" alt="Grumpy Ware Logo" width="180">
+</p>
 
+<p align="center">
+  <img src="assets/screenshot.png" alt="Convertino Screenshot" width="750">
+</p>
 
 \## ✨ What is Convertino?
 
