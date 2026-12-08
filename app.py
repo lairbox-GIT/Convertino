@@ -1,4 +1,5 @@
 import os
+import subprocess
 import tempfile
 import threading
 import time
@@ -30,8 +31,11 @@ from ffmpeg_utils import (
     ffmpeg_available,
     format_video_bitrate_ffmpeg,
     get_media_duration,
+    get_encoder_display_name,
+    normalize_preset,
     parse_video_bitrate_mbps,
     run_ffmpeg,
+    validate_ten_bit_support,
 )
 from i18n import (
     LANGUAGE_CODES_BY_NAME,
@@ -99,6 +103,7 @@ class VideoConverterApp(ctk.CTk):
         self.use_nvenc = tk.BooleanVar(value=False)
         self.use_amd = tk.BooleanVar(value=False)
         self.hardware_encoder = tk.StringVar(value="qsv")
+        self.output_10bit = tk.BooleanVar(value=False)
         self.includi_sottotitoli = tk.BooleanVar(value=True)
         self.video_bitrate_var = tk.StringVar(value="5")
         self.file_status = {}
@@ -172,6 +177,20 @@ class VideoConverterApp(ctk.CTk):
             command=self.stop_encoding,
         )
         self.btn_stop.pack(side="left", padx=(5, 0))
+
+        encoding_indicator = ctk.CTkFrame(top_bar, fg_color="transparent")
+        encoding_indicator.pack(side="right", padx=(8, 10))
+        ctk.CTkLabel(
+            encoding_indicator,
+            text="ENCODING",
+            font=("Arial", 10, "bold"),
+        ).pack(side="left", padx=(0, 5))
+        self.lbl_encoder_active = ctk.CTkLabel(
+            encoding_indicator,
+            text="",
+            font=("Arial", 10, "bold"),
+        )
+        self.lbl_encoder_active.pack(side="left")
 
         self.content_frame = ctk.CTkFrame(self, fg_color="transparent")
         self.content_frame.pack(fill="both", expand=True, padx=8, pady=(0, 8))
@@ -288,6 +307,7 @@ class VideoConverterApp(ctk.CTk):
             "resolution": self._resolution_value(self.cmb_resolution.get()),
             "crf": int(self.sld_qualita.get()),
             "preset": self.cmb_preset.get(),
+            "ten_bit": bool(self.output_10bit.get()),
         }
 
     def refresh_template_list(self):
@@ -495,6 +515,13 @@ class VideoConverterApp(ctk.CTk):
             )
             self.chk_amd.pack(side="left", padx=6)
 
+            self.chk_10bit = ctk.CTkCheckBox(
+                video_frame,
+                text=_("Output 10-bit"),
+                variable=self.output_10bit,
+            )
+            self.chk_10bit.pack(anchor="w", pady=(3, 1))
+
             quality_preset_frame = ctk.CTkFrame(video_frame, fg_color="transparent")
             quality_preset_frame.pack(fill="x", pady=(3, 1))
             quality_preset_frame.grid_columnconfigure(0, weight=3)
@@ -527,10 +554,11 @@ class VideoConverterApp(ctk.CTk):
             ).pack(anchor="w", pady=(0, 1))
             self.cmb_preset = ctk.CTkComboBox(
                 preset_frame,
-                values=["veryfast", "faster", "medium", "slow", "slower"],
+                values=["Fast", "Medium", "Slow"],
+                state="readonly",
                 width=130,
             )
-            self.cmb_preset.set("slow")
+            self.cmb_preset.set("Slow")
             self.cmb_preset.pack(fill="x", pady=1)
 
             ctk.CTkLabel(
@@ -996,10 +1024,46 @@ class VideoConverterApp(ctk.CTk):
     def set_hardware_encoder(self, encoder):
         if encoder not in {"software", "qsv", "nvenc", "amd"}:
             raise ValueError(f"Unsupported hardware encoder: {encoder}")
+        if encoder != "software" and hasattr(self, "cmb_codec"):
+            codec_label = self.cmb_codec.get()
+            codec = next(
+                (codec for codec in CODECS if codec.label == codec_label),
+                None,
+            )
+            if codec is not None and not codec.qsv_supported:
+                encoder = "software"
         self.hardware_encoder.set(encoder)
         self.use_qsv.set(encoder == "qsv")
         self.use_nvenc.set(encoder == "nvenc")
         self.use_amd.set(encoder == "amd")
+        self.update_encoding_indicator(hardware_encoder=encoder)
+
+    def update_encoding_indicator(self, codec_value=None, hardware_encoder=None):
+        if not hasattr(self, "lbl_encoder_active"):
+            return
+        if codec_value is None:
+            codec_value = "av1"
+            if hasattr(self, "cmb_codec"):
+                codec_label = self.cmb_codec.get()
+                codec_value = next(
+                    (codec.value for codec in CODECS if codec.label == codec_label),
+                    codec_value,
+                )
+        if hardware_encoder is None:
+            hardware_encoder = self.hardware_encoder.get()
+
+        encoder_name = get_encoder_display_name(codec_value, hardware_encoder)
+        if hardware_encoder == "software":
+            indicator_text = f"🔴 SOFTWARE - {encoder_name}"
+            indicator_color = "#e53935"
+        else:
+            indicator_text = f"🟢 HARDWARE - {encoder_name}"
+            indicator_color = "#43a047"
+        self.lbl_encoder_active.configure(
+            text=indicator_text,
+            text_color=indicator_color,
+        )
+        self.update_idletasks()
 
     def on_hardware_encoder_toggle(self, encoder):
         variables = {
@@ -1083,6 +1147,7 @@ class VideoConverterApp(ctk.CTk):
         else:
             for checkbox in (self.chk_qsv, self.chk_nvenc, self.chk_amd):
                 checkbox.configure(state="normal")
+        self.update_encoding_indicator(codec.value)
 
     def applica_template_selezionato(self):
         nome = self._template_key(self.cmb_template.get())
@@ -1134,7 +1199,8 @@ class VideoConverterApp(ctk.CTk):
         self.cmb_audio_bitrate.set(str(template.get("audio_bitrate", "160k")))
         self.includi_sottotitoli.set(bool(template["subtitles"]))
         self.sld_qualita.set(int(template["crf"]))
-        self.cmb_preset.set(str(template["preset"]))
+        self.cmb_preset.set(normalize_preset(str(template["preset"])).title())
+        self.output_10bit.set(bool(template.get("ten_bit", False)))
         self.on_codec_change()
         self.on_audio_codec_change()
 
@@ -1416,7 +1482,18 @@ class VideoConverterApp(ctk.CTk):
         codec_value = next(codec.value for codec in CODECS if codec.label == codec_label)
         output_ext = self.cmb_output.get()
         hardware_encoder = self.hardware_encoder.get()
+        if codec_value == "vp9" and hardware_encoder != "software":
+            hardware_encoder = "software"
+            self.set_hardware_encoder(hardware_encoder)
         hardware_active = hardware_encoder != "software"
+        ten_bit = bool(self.output_10bit.get())
+        if ten_bit:
+            try:
+                validate_ten_bit_support(codec_value, hardware_encoder)
+            except (OSError, ValueError) as error:
+                messagebox.showerror(_("Output 10-bit non supportato"), str(error))
+                return
+        self.update_encoding_indicator(codec_value, hardware_encoder)
         audio_codec = self._audio_codec_value(self.cmb_audio_codec.get())
         audio_bitrate = self.cmb_audio_bitrate.get()
         rate_control = (
@@ -1461,6 +1538,7 @@ class VideoConverterApp(ctk.CTk):
         for indice, input_path in enumerate(file_da_convertire):
             if self.stop_event.is_set():
                 break
+            self.update_encoding_indicator(codec_value, hardware_encoder)
             file = os.path.basename(input_path)
             nome_base = os.path.splitext(file)[0]
             if output_directory:
@@ -1504,10 +1582,14 @@ class VideoConverterApp(ctk.CTk):
                 "rate_control": rate_control,
                 "video_bitrate": video_bitrate,
                 "hardware_encoder": hardware_encoder,
+                "ten_bit": ten_bit,
             }
             comando = build_ffmpeg_command(
                 use_qsv=hardware_encoder == "qsv",
                 **command_options,
+            )
+            self.scrivi_nel_log(
+                "FFmpeg command: " + subprocess.list2cmdline(comando) + "\n"
             )
             returncode = self._run_ffmpeg_with_progress(
                 comando, input_path, durata_video, output_fps, indice, totale
@@ -1528,14 +1610,21 @@ class VideoConverterApp(ctk.CTk):
             )
             used_software_fallback = False
             if conversion_failed and hardware_active:
+                self.update_encoding_indicator(codec_value, "software")
+                self.lbl_stato.configure(
+                    text="Hardware encoder failed. Switching to software encoder.",
+                    text_color="orange",
+                )
+                self.update_idletasks()
                 self.scrivi_nel_log(
-                    _("\nL'encoder {encoder} non ha completato la conversione; nuovo tentativo con encoder software.\n").format(
-                        encoder=hardware_encoder.upper()
-                    )
+                    "Hardware encoder failed. Switching to software encoder.\n"
                 )
                 fallback_options = dict(command_options)
                 fallback_options["hardware_encoder"] = "software"
                 comando = build_ffmpeg_command(use_qsv=False, **fallback_options)
+                self.scrivi_nel_log(
+                    "FFmpeg command: " + subprocess.list2cmdline(comando) + "\n"
+                )
                 returncode = self._run_ffmpeg_with_progress(
                     comando, input_path, durata_video, output_fps, indice, totale
                 )

@@ -3,7 +3,7 @@ import os
 import re
 import shutil
 import subprocess
-from typing import List, Optional
+from typing import List, Optional, Set
 
 if __package__:
     from .config import AUDIO_BITRATE, AUDIO_CODEC_OPTIONS, CODEC_BY_VALUE, RESOLUTION_PRESETS
@@ -169,28 +169,108 @@ def get_encoder_name(
     return encoder
 
 
-def _preset_options(hardware_encoder: str, preset: str) -> List[str]:
+def get_encoder_display_name(codec_value: str, hardware_encoder: str) -> str:
+    if hardware_encoder == "qsv":
+        return "Intel QuickSync"
+    if hardware_encoder == "nvenc":
+        return "NVIDIA NVENC"
+    if hardware_encoder == "amd":
+        return "AMD AMF"
+    if hardware_encoder != "software":
+        raise ValueError(f"Unsupported hardware encoder: {hardware_encoder}")
+
+    return {
+        "av1": "SVT-AV1",
+        "h264": "x264",
+        "h265": "x265",
+        "vp9": "VP9 (libvpx)",
+    }[codec_value]
+
+
+def get_supported_pixel_formats(encoder: str) -> Set[str]:
+    ffmpeg = shutil.which("ffmpeg")
+    if ffmpeg is None:
+        raise ValueError("FFmpeg non trovato nel PATH del sistema.")
+
+    result = subprocess.run(
+        [ffmpeg, "-hide_banner", "-h", f"encoder={encoder}"],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+    match = re.search(r"Supported pixel formats:\s*(.+)", result.stdout)
+    if match is None:
+        raise ValueError(
+            f"Impossibile verificare i formati pixel supportati da {encoder}."
+        )
+    return set(match.group(1).split())
+
+
+def get_ten_bit_pixel_format(hardware_encoder: str) -> str:
+    return "yuv420p10le" if hardware_encoder == "software" else "p010le"
+
+
+def validate_ten_bit_support(codec_value: str, hardware_encoder: str) -> str:
+    encoder = get_encoder_name(
+        codec_value,
+        hardware_encoder == "qsv",
+        hardware_encoder,
+    )
+    pixel_format = get_ten_bit_pixel_format(hardware_encoder)
+    if pixel_format not in get_supported_pixel_formats(encoder):
+        raise ValueError(
+            f"{encoder} non supporta l'output 10-bit "
+            f"({pixel_format}) in questa build di FFmpeg."
+        )
+    return pixel_format
+
+
+def normalize_preset(preset: str) -> str:
+    normalized = preset.strip().lower()
+    aliases = {
+        "veryfast": "fast",
+        "faster": "fast",
+        "fast": "fast",
+        "medium": "medium",
+        "slow": "slow",
+        "slower": "slow",
+    }
+    try:
+        return aliases[normalized]
+    except KeyError as error:
+        raise ValueError(f"Unsupported video preset: {preset}") from error
+
+
+def _preset_options(
+    hardware_encoder: str,
+    codec_value: str,
+    preset: str,
+) -> List[str]:
+    preset = normalize_preset(preset)
     if hardware_encoder == "nvenc":
         preset_mapping = {
-            "veryfast": "p1",
-            "faster": "p2",
+            "fast": "p2",
             "medium": "p4",
             "slow": "p6",
-            "slower": "p7",
         }
         return ["-preset", preset_mapping.get(preset, "p4")]
     if hardware_encoder == "amd":
         quality_mapping = {
-            "veryfast": "speed",
-            "faster": "speed",
+            "fast": "speed",
             "medium": "balanced",
             "slow": "quality",
-            "slower": "quality",
         }
         return ["-quality", quality_mapping.get(preset, "balanced")]
+    if hardware_encoder == "software" and codec_value == "av1":
+        svt_av1_presets = {"fast": "10", "medium": "7", "slow": "4"}
+        return ["-preset", svt_av1_presets[preset]]
+    if hardware_encoder == "software" and codec_value == "vp9":
+        cpu_used_values = {"fast": "5", "medium": "2", "slow": "0"}
+        return ["-deadline", "good", "-cpu-used", cpu_used_values[preset]]
     return ["-preset", preset]
-def get_qsv_filter() -> str:
-    return "scale=trunc(iw/2)*2:trunc(ih/2)*2"
 
 
 def extract_first_frame(input_path: str, output_path: str, width: int = 320) -> bool:
@@ -241,6 +321,7 @@ def build_ffmpeg_command(
     rate_control: str = "quality",
     video_bitrate: str = "5M",
     hardware_encoder: Optional[str] = None,
+    ten_bit: bool = False,
 ) -> List[str]:
     if rate_control not in {"quality", "bitrate"}:
         raise ValueError(f"Unsupported video rate control mode: {rate_control}")
@@ -251,30 +332,10 @@ def build_ffmpeg_command(
         raise ValueError(f"Unsupported hardware encoder: {selected_hardware}")
     use_qsv = selected_hardware == "qsv"
     encoder = get_encoder_name(codec_value, use_qsv, selected_hardware)
-    av1_qsv = codec_value == "av1" and use_qsv and profile.qsv_supported
     command = ["ffmpeg", "-y"]
 
     if use_qsv and profile.qsv_supported and os.name == "nt":
-        if av1_qsv:
-            command += [
-                "-init_hw_device",
-                "d3d11va=d3d11",
-                "-init_hw_device",
-                "qsv=qsv@d3d11",
-                "-hwaccel",
-                "qsv",
-                "-hwaccel_output_format",
-                "qsv",
-            ]
-        else:
-            command += [
-                "-init_hw_device",
-                "qsv=hw",
-                "-hwaccel",
-                "qsv",
-                "-hwaccel_output_format",
-                "nv12",
-            ]
+        command += ["-init_hw_device", "qsv=hw"]
 
     command += ["-i", input_path]
     command += ["-map", "0:v:0"]
@@ -295,10 +356,6 @@ def build_ffmpeg_command(
             f"scale={width}:{height}:force_original_aspect_ratio=decrease,"
             "scale=trunc(iw/2)*2:trunc(ih/2)*2"
         )
-    elif av1_qsv:
-        scale_filter = "vpp_qsv=w=trunc(iw/16)*16:h=trunc(ih/16)*16:format=nv12"
-    elif use_qsv and profile.qsv_supported:
-        scale_filter = get_qsv_filter()
     else:
         scale_filter = "scale=trunc(iw/2)*2:trunc(ih/2)*2"
 
@@ -320,8 +377,10 @@ def build_ffmpeg_command(
         ]
 
     command += ["-c:v", encoder]
+    if ten_bit:
+        command += ["-pix_fmt", get_ten_bit_pixel_format(selected_hardware)]
 
-    preset_options = _preset_options(selected_hardware, preset)
+    preset_options = _preset_options(selected_hardware, codec_value, preset)
     if rate_control == "bitrate":
         if selected_hardware == "nvenc":
             command += ["-rc", "vbr"]
@@ -338,7 +397,10 @@ def build_ffmpeg_command(
             command += ["-qp_b", str(crf)]
         command += preset_options
     elif codec_value in {"av1", "h264", "h265", "vp9"}:
-        command += ["-preset", preset, "-crf", str(crf)]
+        if codec_value == "vp9":
+            command += ["-b:v", "0"] + preset_options + ["-crf", str(crf)]
+        else:
+            command += preset_options + ["-crf", str(crf)]
 
     if audio_encoder == "copy":
         command += ["-c:a", "copy"]

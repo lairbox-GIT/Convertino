@@ -28,7 +28,7 @@ CODECS: List[CodecProfile] = [
         default_crf=28,
         min_crf=18,
         max_crf=35,
-        preset_values=["veryfast", "faster", "medium", "slow", "slower"],
+        preset_values=["fast", "medium", "slow"],
         qsv_supported=True,
     ),
     CodecProfile(
@@ -38,7 +38,7 @@ CODECS: List[CodecProfile] = [
         default_crf=22,
         min_crf=18,
         max_crf=30,
-        preset_values=["veryfast", "faster", "medium", "slow", "slower"],
+        preset_values=["fast", "medium", "slow"],
         qsv_supported=True,
     ),
     CodecProfile(
@@ -48,7 +48,7 @@ CODECS: List[CodecProfile] = [
         default_crf=24,
         min_crf=18,
         max_crf=32,
-        preset_values=["veryfast", "faster", "medium", "slow", "slower"],
+        preset_values=["fast", "medium", "slow"],
         qsv_supported=True,
     ),
     CodecProfile(
@@ -58,7 +58,7 @@ CODECS: List[CodecProfile] = [
         default_crf=30,
         min_crf=20,
         max_crf=40,
-        preset_values=["veryfast", "faster", "medium", "slow", "slower"],
+        preset_values=["fast", "medium", "slow"],
         qsv_supported=False,
     ),
 ]
@@ -171,7 +171,7 @@ def build_standard_templates() -> Dict[str, Dict[str, Any]]:
             "audio_bitrate": "160k",
             "subtitles": False,
             "crf": 32,
-            "preset": "faster",
+            "preset": "fast",
         },
         "H.264 - Compatibilità": {
             "codec": "H.264",
@@ -204,7 +204,7 @@ def build_standard_templates() -> Dict[str, Dict[str, Any]]:
             "audio_bitrate": "160k",
             "subtitles": False,
             "crf": 24,
-            "preset": "slower",
+            "preset": "slow",
         },
         "H.265 - Equilibrato": {
             "codec": "H.265",
@@ -237,19 +237,22 @@ def build_standard_templates() -> Dict[str, Dict[str, Any]]:
             "audio_bitrate": "96k",
             "subtitles": False,
             "crf": 32,
-            "preset": "faster",
+            "preset": "fast",
         },
     }
 
 
 def _normalize_template(template_data: Dict[str, Any]) -> Dict[str, Any]:
     audio_enabled = bool(template_data.get("audio", True))
+    codec_value = normalize_codec_value(str(template_data.get("codec", "AV1")))
     legacy_hardware = "qsv" if bool(template_data.get("qsv", True)) else "software"
     hardware_encoder = str(
         template_data.get("hardware_encoder", legacy_hardware)
     ).lower()
     if hardware_encoder not in {"software", "qsv", "nvenc", "amd"}:
         hardware_encoder = legacy_hardware
+    if codec_value == "vp9":
+        hardware_encoder = "software"
     return {
         "codec": str(template_data.get("codec", "AV1")),
         "output": str(template_data.get("output", "mkv")),
@@ -262,6 +265,7 @@ def _normalize_template(template_data: Dict[str, Any]) -> Dict[str, Any]:
         "resolution": str(template_data.get("resolution", "Originale")),
         "crf": int(template_data.get("crf", 28)),
         "preset": str(template_data.get("preset", "slow")),
+        "ten_bit": bool(template_data.get("ten_bit", False)),
     }
 
 
@@ -287,6 +291,7 @@ def load_templates(path: str = TEMPLATE_FILE) -> Dict[str, Dict[str, Any]]:
             "resolution": section_data.get("resolution", "Originale"),
             "crf": section_data.getint("crf", 28),
             "preset": section_data.get("preset", "slow"),
+            "ten_bit": section_data.getboolean("ten_bit", False),
         })
 
     return {**default_templates, **result} if result else default_templates
@@ -308,6 +313,7 @@ def save_templates(templates: Dict[str, Dict[str, Any]], path: str = TEMPLATE_FI
             "resolution": normalized["resolution"],
             "crf": str(normalized["crf"]),
             "preset": normalized["preset"],
+            "ten_bit": str(normalized["ten_bit"]).lower(),
         }
 
     directory = os.path.dirname(path)
