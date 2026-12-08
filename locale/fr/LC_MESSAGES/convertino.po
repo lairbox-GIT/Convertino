@@ -1,0 +1,365 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: fr\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Convertitore Video Modulare"
+msgstr "Convertisseur vidéo modulaire"
+
+msgid "Conversione"
+msgstr "Conversion"
+
+msgid "Impostazioni"
+msgstr "Paramètres"
+
+msgid "Lingua:"
+msgstr "Langue :"
+
+msgid "Avvia conversione"
+msgstr "Lancer la conversion"
+
+msgid "Stop"
+msgstr "Arrêter"
+
+msgid "Errore"
+msgstr "Erreur"
+
+msgid "Impossibile salvare la lingua: {error}"
+msgstr "Impossible d'enregistrer la langue : {error}"
+
+msgid "Lingua salvata"
+msgstr "Langue enregistrée"
+
+msgid "Riavvia l'applicazione per applicare la nuova lingua."
+msgstr "Redémarrez l'application pour appliquer la nouvelle langue."
+
+msgid "Originale"
+msgstr "Originale"
+
+msgid "Copia"
+msgstr "Copier"
+
+msgid "Nessuno"
+msgstr "Aucun"
+
+msgid "Aggiungi alla coda"
+msgstr "Ajouter à la file"
+
+msgid "Aggiungi cartella"
+msgstr "Ajouter un dossier"
+
+msgid "Aggiungi file"
+msgstr "Ajouter des fichiers"
+
+msgid "Destinazione (vuota = cartella Convertiti accanto al video):"
+msgstr "Destination (vide = dossier Convertiti à côté de la vidéo) :"
+
+msgid "es. C:\\conversioni"
+msgstr "ex. C:\\conversions"
+
+msgid "Scegli"
+msgstr "Choisir"
+
+msgid "Auto"
+msgstr "Auto"
+
+msgid "Coda vuota"
+msgstr "File vide"
+
+msgid "Template predefiniti:"
+msgstr "Modèles prédéfinis :"
+
+msgid "Nome nuovo preset"
+msgstr "Nom du nouveau préréglage"
+
+msgid "Applica template"
+msgstr "Appliquer le modèle"
+
+msgid "Salva preset"
+msgstr "Enregistrer le préréglage"
+
+msgid "Elimina preset personalizzato"
+msgstr "Supprimer le préréglage personnalisé"
+
+msgid "Template"
+msgstr "Modèle"
+
+msgid "Codec & qualità"
+msgstr "Codec et qualité"
+
+msgid "Codec video:"
+msgstr "Codec vidéo :"
+
+msgid "Formato output:"
+msgstr "Format de sortie :"
+
+msgid "Risoluzione output:"
+msgstr "Résolution de sortie :"
+
+msgid "Encoder hardware:"
+msgstr "Encodeur matériel :"
+
+msgid "Qualità di codifica (CRF):"
+msgstr "Qualité d'encodage (CRF) :"
+
+msgid "Preset di encoding:"
+msgstr "Préréglage d'encodage :"
+
+msgid "Modalità video:"
+msgstr "Mode vidéo :"
+
+msgid "Qualità (CRF)"
+msgstr "Qualité (CRF)"
+
+msgid "Bitrate medio"
+msgstr "Débit moyen"
+
+msgid "Bitrate video (Mbps o kbit/s, es. 850k):"
+msgstr "Débit vidéo (Mbps ou kbit/s, ex. 850k) :"
+
+msgid "In modalità CRF il bitrate è solo un riferimento."
+msgstr "En mode CRF, le débit n'est qu'une référence."
+
+msgid "Codec audio:"
+msgstr "Codec audio :"
+
+msgid "Bitrate audio:"
+msgstr "Débit audio :"
+
+msgid "Includi sottotitoli (formato originale in MKV)"
+msgstr "Inclure les sous-titres (format d'origine en MKV)"
+
+msgid "Durata filmato (minuti):"
+msgstr "Durée de la vidéo (minutes) :"
+
+msgid "es. 90"
+msgstr "ex. 90"
+
+msgid "Bitrate video per il calcolo (Mbps o kbit/s, es. 850k):"
+msgstr "Débit vidéo pour le calcul (Mbps ou kbit/s, ex. 850k) :"
+
+msgid "Quantità tracce (bitrate da impostazioni)"
+msgstr "Nombre de pistes (débit défini dans les paramètres)"
+
+msgid "Calcola dimensione"
+msgstr "Calculer la taille"
+
+msgid "Stima teorica: overhead del contenitore escluso."
+msgstr "Estimation théorique : surcharge du conteneur exclue."
+
+msgid "Calcolatore dimensione"
+msgstr "Calculateur de taille"
+
+msgid "Anteprima"
+msgstr "Aperçu"
+
+msgid "Seleziona un file in coda"
+msgstr "Sélectionnez un fichier dans la file"
+
+msgid "Coda di lavorazione"
+msgstr "File de traitement"
+
+msgid "{count} file"
+msgid_plural "{count} files"
+msgstr[0] "{count} fichier"
+msgstr[1] "{count} fichiers"
+
+msgid "Rimuovi selezionato"
+msgstr "Supprimer la sélection"
+
+msgid "Svuota"
+msgstr "Vider"
+
+msgid "Pronto"
+msgstr "Prêt"
+
+msgid "Registro FFmpeg"
+msgstr "Journal FFmpeg"
+
+msgid "Copia log"
+msgstr "Copier le journal"
+
+msgid "Copiato"
+msgstr "Copié"
+
+msgid "Aggiungi una cartella o uno o piu file"
+msgstr "Ajoutez un dossier ou un ou plusieurs fichiers"
+
+msgid "In attesa"
+msgstr "En attente"
+
+msgid "In corso"
+msgstr "En cours"
+
+msgid "Completato"
+msgstr "Terminé"
+
+msgid "Completato (software)"
+msgstr "Terminé (logiciel)"
+
+msgid "Interrotto"
+msgstr "Interrompu"
+
+msgid "Errore durante l'indicizzazione di {folder}"
+msgstr "Erreur lors de l'indexation de {folder}"
+
+msgid "Indicizzazione di {folder}: {percent}% ({processed}/{total})"
+msgstr "Indexation de {folder} : {percent}% ({processed}/{total})"
+
+msgid "Errore durante l'indicizzazione"
+msgstr "Erreur d'indexation"
+
+msgid "Impossibile leggere la cartella selezionata:\n{error}"
+msgstr "Impossible de lire le dossier sélectionné :\n{error}"
+
+msgid "{folder}: {added} aggiunti, {skipped} gia in coda"
+msgstr "{folder} : {added} ajoutés, {skipped} déjà dans la file"
+
+msgid "Cartella vuota"
+msgstr "Dossier vide"
+
+msgid "Non ho trovato video supportati nella cartella selezionata."
+msgstr "Aucune vidéo prise en charge n'a été trouvée dans le dossier sélectionné."
+
+msgid "Attendi la fine o interrompi il file in corso prima di svuotare la coda"
+msgstr "Attendez la fin du fichier en cours ou arrêtez-le avant de vider la file"
+
+msgid "Il bitrate scelto viene applicato al video."
+msgstr "Le débit sélectionné est appliqué à la vidéo."
+
+msgid "Inserisci durata e bitrate validi e una quantità tracce da 0 in su."
+msgstr "Saisissez une durée et un débit valides, ainsi qu'un nombre de pistes supérieur ou égal à 0."
+
+msgid "~{size:.0f} MB ({gigabytes:.2f} GB), di cui {audio_size:.1f} MB per l'audio"
+msgstr "~{size:.0f} Mo ({gigabytes:.2f} Go), dont {audio_size:.1f} Mo pour l'audio"
+
+msgid "Info"
+msgstr "Info"
+
+msgid "Inserisci un nome per salvare il preset."
+msgstr "Saisissez un nom pour enregistrer le préréglage."
+
+msgid "Preset salvato"
+msgstr "Préréglage enregistré"
+
+msgid "Preset '{name}' salvato correttamente."
+msgstr "Le préréglage « {name} » a été enregistré."
+
+msgid "I preset standard non possono essere eliminati."
+msgstr "Les préréglages intégrés ne peuvent pas être supprimés."
+
+msgid "Caricamento anteprima..."
+msgstr "Chargement de l'aperçu..."
+
+msgid "Anteprima non disponibile"
+msgstr "Aperçu indisponible"
+
+msgid "Indicizzazione di {folder} in corso..."
+msgstr "Indexation de {folder}..."
+
+msgid "Errore destinazione"
+msgstr "Erreur de destination"
+
+msgid "Impossibile salvare la cartella predefinita:\n{error}"
+msgstr "Impossible d'enregistrer le dossier par défaut :\n{error}"
+
+msgid "Scegli la cartella di destinazione"
+msgstr "Choisissez le dossier de destination"
+
+msgid "File gia presente in coda"
+msgstr "Le fichier est déjà dans la file"
+
+msgid "Arresto encoding in corso..."
+msgstr "Arrêt de l'encodage..."
+
+msgid "Video"
+msgstr "Vidéo"
+
+msgid "Tutti i file"
+msgstr "Tous les fichiers"
+
+msgid "FFmpeg non trovato nel PATH del sistema."
+msgstr "FFmpeg est introuvable dans le PATH du système."
+
+msgid "Aggiungi almeno un video alla coda prima di avviare."
+msgstr "Ajoutez au moins une vidéo à la file avant de démarrer."
+
+msgid "Bitrate video non valido"
+msgstr "Débit vidéo invalide"
+
+msgid "Destinazione non valida"
+msgstr "Destination invalide"
+
+msgid "Impossibile creare la cartella di destinazione:\n{error}"
+msgstr "Impossible de créer le dossier de destination :\n{error}"
+
+msgid "Conversione in corso..."
+msgstr "Conversion en cours..."
+
+msgid "Elaborazione {current} di {total}: {file}"
+msgstr "Traitement {current} sur {total} : {file}"
+
+msgid "\n===== AVVIO: {file} =====\n"
+msgstr "\n===== DÉMARRAGE : {file} =====\n"
+
+msgid "\nL'encoder {encoder} non ha completato la conversione; nuovo tentativo con encoder software.\n"
+msgstr "\nL'encodeur {encoder} n'a pas terminé la conversion ; nouvel essai avec l'encodeur logiciel.\n"
+
+msgid "Encoding interrotto"
+msgstr "Encodage interrompu"
+
+msgid "Errore durante la conversione"
+msgstr "Erreur lors de la conversion"
+
+msgid "Errore FFmpeg"
+msgstr "Erreur FFmpeg"
+
+msgid "FFmpeg ha fallito su:\n{file}"
+msgstr "Échec de FFmpeg pour :\n{file}"
+
+msgid "✓ File completato con encoder software.\n"
+msgstr "✓ Fichier terminé avec l'encodeur logiciel.\n"
+
+msgid "✓ File completato con successo!\n"
+msgstr "✓ Fichier terminé avec succès !\n"
+
+msgid "Tutti i file sono stati convertiti con successo!"
+msgstr "Tous les fichiers ont été convertis avec succès !"
+
+msgid "Conversione completata in:\n{directory}"
+msgstr "Conversion terminée dans :\n{directory}"
+
+msgid "Conversione completata. I file sono nelle cartelle Convertiti accanto ai rispettivi originali."
+msgstr "Conversion terminée. Les fichiers se trouvent dans les dossiers Convertiti, à côté des originaux."
+
+msgid "Successo"
+msgstr "Succès"
+
+msgid "AV1 - Qualità massima"
+msgstr "AV1 - Qualité maximale"
+
+msgid "AV1 - Equilibrato"
+msgstr "AV1 - Équilibré"
+
+msgid "AV1 - Streaming"
+msgstr "AV1 - Streaming"
+
+msgid "H.264 - Compatibilità"
+msgstr "H.264 - Compatibilité"
+
+msgid "H.264 - Compressione leggera"
+msgstr "H.264 - Compression légère"
+
+msgid "H.265 - Archivio"
+msgstr "H.265 - Archivage"
+
+msgid "H.265 - Equilibrato"
+msgstr "H.265 - Équilibré"
+
+msgid "VP9 - Streaming"
+msgstr "VP9 - Streaming"
+
+msgid "VP9 - Web"
+msgstr "VP9 - Web"

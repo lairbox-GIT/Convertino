@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+dist/
+build/
+*.dist/
+*.build/
+*.onefile-build/
+*.exe
+nuitka-crash-report.xml
+*.code-workspace
+.venv/
+venv/
+*.mp4
+*.mkv
+*.avi
+Grumpy Cat.jpg
+Grumpy Cat.png

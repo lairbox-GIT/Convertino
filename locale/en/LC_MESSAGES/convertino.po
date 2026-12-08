@@ -1,0 +1,365 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: en\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Convertitore Video Modulare"
+msgstr "Modular Video Converter"
+
+msgid "Conversione"
+msgstr "Conversion"
+
+msgid "Impostazioni"
+msgstr "Settings"
+
+msgid "Lingua:"
+msgstr "Language:"
+
+msgid "Avvia conversione"
+msgstr "Start conversion"
+
+msgid "Stop"
+msgstr "Stop"
+
+msgid "Errore"
+msgstr "Error"
+
+msgid "Impossibile salvare la lingua: {error}"
+msgstr "Could not save the language: {error}"
+
+msgid "Lingua salvata"
+msgstr "Language saved"
+
+msgid "Riavvia l'applicazione per applicare la nuova lingua."
+msgstr "Restart the application to apply the new language."
+
+msgid "Originale"
+msgstr "Original"
+
+msgid "Copia"
+msgstr "Copy"
+
+msgid "Nessuno"
+msgstr "None"
+
+msgid "Aggiungi alla coda"
+msgstr "Add to queue"
+
+msgid "Aggiungi cartella"
+msgstr "Add folder"
+
+msgid "Aggiungi file"
+msgstr "Add files"
+
+msgid "Destinazione (vuota = cartella Convertiti accanto al video):"
+msgstr "Destination (blank = Convertiti folder next to the video):"
+
+msgid "es. C:\\conversioni"
+msgstr "e.g. C:\\conversions"
+
+msgid "Scegli"
+msgstr "Choose"
+
+msgid "Auto"
+msgstr "Auto"
+
+msgid "Coda vuota"
+msgstr "Queue is empty"
+
+msgid "Template predefiniti:"
+msgstr "Built-in templates:"
+
+msgid "Nome nuovo preset"
+msgstr "New preset name"
+
+msgid "Applica template"
+msgstr "Apply template"
+
+msgid "Salva preset"
+msgstr "Save preset"
+
+msgid "Elimina preset personalizzato"
+msgstr "Delete custom preset"
+
+msgid "Template"
+msgstr "Template"
+
+msgid "Codec & qualità"
+msgstr "Codec & quality"
+
+msgid "Codec video:"
+msgstr "Video codec:"
+
+msgid "Formato output:"
+msgstr "Output format:"
+
+msgid "Risoluzione output:"
+msgstr "Output resolution:"
+
+msgid "Encoder hardware:"
+msgstr "Hardware encoder:"
+
+msgid "Qualità di codifica (CRF):"
+msgstr "Encoding quality (CRF):"
+
+msgid "Preset di encoding:"
+msgstr "Encoding preset:"
+
+msgid "Modalità video:"
+msgstr "Video mode:"
+
+msgid "Qualità (CRF)"
+msgstr "Quality (CRF)"
+
+msgid "Bitrate medio"
+msgstr "Average bitrate"
+
+msgid "Bitrate video (Mbps o kbit/s, es. 850k):"
+msgstr "Video bitrate (Mbps or kbit/s, e.g. 850k):"
+
+msgid "In modalità CRF il bitrate è solo un riferimento."
+msgstr "In CRF mode, the bitrate is only a reference."
+
+msgid "Codec audio:"
+msgstr "Audio codec:"
+
+msgid "Bitrate audio:"
+msgstr "Audio bitrate:"
+
+msgid "Includi sottotitoli (formato originale in MKV)"
+msgstr "Include subtitles (original format in MKV)"
+
+msgid "Durata filmato (minuti):"
+msgstr "Video duration (minutes):"
+
+msgid "es. 90"
+msgstr "e.g. 90"
+
+msgid "Bitrate video per il calcolo (Mbps o kbit/s, es. 850k):"
+msgstr "Video bitrate for calculation (Mbps or kbit/s, e.g. 850k):"
+
+msgid "Quantità tracce (bitrate da impostazioni)"
+msgstr "Number of tracks (bitrate from settings)"
+
+msgid "Calcola dimensione"
+msgstr "Calculate size"
+
+msgid "Stima teorica: overhead del contenitore escluso."
+msgstr "Theoretical estimate: container overhead excluded."
+
+msgid "Calcolatore dimensione"
+msgstr "Size calculator"
+
+msgid "Anteprima"
+msgstr "Preview"
+
+msgid "Seleziona un file in coda"
+msgstr "Select a file in the queue"
+
+msgid "Coda di lavorazione"
+msgstr "Processing queue"
+
+msgid "{count} file"
+msgid_plural "{count} files"
+msgstr[0] "{count} file"
+msgstr[1] "{count} files"
+
+msgid "Rimuovi selezionato"
+msgstr "Remove selected"
+
+msgid "Svuota"
+msgstr "Clear"
+
+msgid "Pronto"
+msgstr "Ready"
+
+msgid "Registro FFmpeg"
+msgstr "FFmpeg log"
+
+msgid "Copia log"
+msgstr "Copy log"
+
+msgid "Copiato"
+msgstr "Copied"
+
+msgid "Aggiungi una cartella o uno o piu file"
+msgstr "Add a folder or one or more files"
+
+msgid "In attesa"
+msgstr "Waiting"
+
+msgid "In corso"
+msgstr "In progress"
+
+msgid "Completato"
+msgstr "Completed"
+
+msgid "Completato (software)"
+msgstr "Completed (software)"
+
+msgid "Interrotto"
+msgstr "Stopped"
+
+msgid "Errore durante l'indicizzazione di {folder}"
+msgstr "Error indexing {folder}"
+
+msgid "Indicizzazione di {folder}: {percent}% ({processed}/{total})"
+msgstr "Indexing {folder}: {percent}% ({processed}/{total})"
+
+msgid "Errore durante l'indicizzazione"
+msgstr "Indexing error"
+
+msgid "Impossibile leggere la cartella selezionata:\n{error}"
+msgstr "Could not read the selected folder:\n{error}"
+
+msgid "{folder}: {added} aggiunti, {skipped} gia in coda"
+msgstr "{folder}: {added} added, {skipped} already in queue"
+
+msgid "Cartella vuota"
+msgstr "Empty folder"
+
+msgid "Non ho trovato video supportati nella cartella selezionata."
+msgstr "No supported videos were found in the selected folder."
+
+msgid "Attendi la fine o interrompi il file in corso prima di svuotare la coda"
+msgstr "Wait for the current file to finish or stop it before clearing the queue"
+
+msgid "Il bitrate scelto viene applicato al video."
+msgstr "The selected bitrate is applied to the video."
+
+msgid "Inserisci durata e bitrate validi e una quantità tracce da 0 in su."
+msgstr "Enter a valid duration and bitrate, and a track count of 0 or more."
+
+msgid "~{size:.0f} MB ({gigabytes:.2f} GB), di cui {audio_size:.1f} MB per l'audio"
+msgstr "~{size:.0f} MB ({gigabytes:.2f} GB), including {audio_size:.1f} MB for audio"
+
+msgid "Info"
+msgstr "Info"
+
+msgid "Inserisci un nome per salvare il preset."
+msgstr "Enter a name to save the preset."
+
+msgid "Preset salvato"
+msgstr "Preset saved"
+
+msgid "Preset '{name}' salvato correttamente."
+msgstr "Preset '{name}' saved successfully."
+
+msgid "I preset standard non possono essere eliminati."
+msgstr "Built-in presets cannot be deleted."
+
+msgid "Caricamento anteprima..."
+msgstr "Loading preview..."
+
+msgid "Anteprima non disponibile"
+msgstr "Preview unavailable"
+
+msgid "Indicizzazione di {folder} in corso..."
+msgstr "Indexing {folder}..."
+
+msgid "Errore destinazione"
+msgstr "Destination error"
+
+msgid "Impossibile salvare la cartella predefinita:\n{error}"
+msgstr "Could not save the default folder:\n{error}"
+
+msgid "Scegli la cartella di destinazione"
+msgstr "Choose the destination folder"
+
+msgid "File gia presente in coda"
+msgstr "File is already in the queue"
+
+msgid "Arresto encoding in corso..."
+msgstr "Stopping encoding..."
+
+msgid "Video"
+msgstr "Video"
+
+msgid "Tutti i file"
+msgstr "All files"
+
+msgid "FFmpeg non trovato nel PATH del sistema."
+msgstr "FFmpeg was not found in the system PATH."
+
+msgid "Aggiungi almeno un video alla coda prima di avviare."
+msgstr "Add at least one video to the queue before starting."
+
+msgid "Bitrate video non valido"
+msgstr "Invalid video bitrate"
+
+msgid "Destinazione non valida"
+msgstr "Invalid destination"
+
+msgid "Impossibile creare la cartella di destinazione:\n{error}"
+msgstr "Could not create the destination folder:\n{error}"
+
+msgid "Conversione in corso..."
+msgstr "Conversion in progress..."
+
+msgid "Elaborazione {current} di {total}: {file}"
+msgstr "Processing {current} of {total}: {file}"
+
+msgid "\n===== AVVIO: {file} =====\n"
+msgstr "\n===== START: {file} =====\n"
+
+msgid "\nL'encoder {encoder} non ha completato la conversione; nuovo tentativo con encoder software.\n"
+msgstr "\nThe {encoder} encoder did not complete the conversion; retrying with the software encoder.\n"
+
+msgid "Encoding interrotto"
+msgstr "Encoding stopped"
+
+msgid "Errore durante la conversione"
+msgstr "Conversion error"
+
+msgid "Errore FFmpeg"
+msgstr "FFmpeg error"
+
+msgid "FFmpeg ha fallito su:\n{file}"
+msgstr "FFmpeg failed on:\n{file}"
+
+msgid "✓ File completato con encoder software.\n"
+msgstr "✓ File completed with software encoder.\n"
+
+msgid "✓ File completato con successo!\n"
+msgstr "✓ File completed successfully!\n"
+
+msgid "Tutti i file sono stati convertiti con successo!"
+msgstr "All files were converted successfully!"
+
+msgid "Conversione completata in:\n{directory}"
+msgstr "Conversion completed in:\n{directory}"
+
+msgid "Conversione completata. I file sono nelle cartelle Convertiti accanto ai rispettivi originali."
+msgstr "Conversion completed. Files are in Convertiti folders next to their originals."
+
+msgid "Successo"
+msgstr "Success"
+
+msgid "AV1 - Qualità massima"
+msgstr "AV1 - Maximum quality"
+
+msgid "AV1 - Equilibrato"
+msgstr "AV1 - Balanced"
+
+msgid "AV1 - Streaming"
+msgstr "AV1 - Streaming"
+
+msgid "H.264 - Compatibilità"
+msgstr "H.264 - Compatibility"
+
+msgid "H.264 - Compressione leggera"
+msgstr "H.264 - Light compression"
+
+msgid "H.265 - Archivio"
+msgstr "H.265 - Archive"
+
+msgid "H.265 - Equilibrato"
+msgstr "H.265 - Balanced"
+
+msgid "VP9 - Streaming"
+msgstr "VP9 - Streaming"
+
+msgid "VP9 - Web"
+msgstr "VP9 - Web"
