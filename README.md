@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/screenshot.png" alt="Convertino Screenshot" width="750">
+  <img src="assets/Screenshot.png" alt="Convertino Screenshot" width="750">
 </p>
 
 \## ✨ What is Convertino?
