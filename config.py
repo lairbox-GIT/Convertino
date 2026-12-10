@@ -261,17 +261,29 @@ def _normalize_template(template_data: Dict[str, Any]) -> Dict[str, Any]:
         "audio": audio_enabled,
         "audio_codec": str(template_data.get("audio_codec", "AAC" if audio_enabled else "Nessuno")),
         "audio_bitrate": str(template_data.get("audio_bitrate", AUDIO_BITRATE)),
+        "audio_languages": str(template_data.get("audio_languages", "")),
+        "include_untagged_audio": bool(
+            template_data.get("include_untagged_audio", True)
+        ),
         "subtitles": bool(template_data.get("subtitles", True)),
         "resolution": str(template_data.get("resolution", "Originale")),
         "crf": int(template_data.get("crf", 28)),
         "preset": str(template_data.get("preset", "slow")),
+        "rate_control": str(template_data.get("rate_control", "quality")),
+        "video_bitrate": str(template_data.get("video_bitrate", "5")),
         "ten_bit": bool(template_data.get("ten_bit", False)),
+        "video_copy": bool(template_data.get("video_copy", False)),
+        "fix_timestamps": bool(template_data.get("fix_timestamps", False)),
+        "extra_ffmpeg_args": str(template_data.get("extra_ffmpeg_args", "")),
     }
 
 
 def load_templates(path: str = TEMPLATE_FILE) -> Dict[str, Dict[str, Any]]:
-    default_templates = build_standard_templates()
-    parser = configparser.ConfigParser()
+    default_templates = {
+        name: _normalize_template(template)
+        for name, template in build_standard_templates().items()
+    }
+    parser = configparser.ConfigParser(interpolation=None)
     if not os.path.exists(path):
         return default_templates
 
@@ -287,18 +299,28 @@ def load_templates(path: str = TEMPLATE_FILE) -> Dict[str, Dict[str, Any]]:
             "audio": section_data.getboolean("audio", True),
             "audio_codec": section_data.get("audio_codec", "AAC"),
             "audio_bitrate": section_data.get("audio_bitrate", AUDIO_BITRATE),
+            "audio_languages": section_data.get("audio_languages", ""),
+            "include_untagged_audio": section_data.getboolean(
+                "include_untagged_audio",
+                True,
+            ),
             "subtitles": section_data.getboolean("subtitles", True),
             "resolution": section_data.get("resolution", "Originale"),
             "crf": section_data.getint("crf", 28),
             "preset": section_data.get("preset", "slow"),
+            "rate_control": section_data.get("rate_control", "quality"),
+            "video_bitrate": section_data.get("video_bitrate", "5"),
             "ten_bit": section_data.getboolean("ten_bit", False),
+            "video_copy": section_data.getboolean("video_copy", False),
+            "fix_timestamps": section_data.getboolean("fix_timestamps", False),
+            "extra_ffmpeg_args": section_data.get("extra_ffmpeg_args", ""),
         })
 
     return {**default_templates, **result} if result else default_templates
 
 
 def save_templates(templates: Dict[str, Dict[str, Any]], path: str = TEMPLATE_FILE) -> None:
-    parser = configparser.ConfigParser()
+    parser = configparser.ConfigParser(interpolation=None)
     for name, template in sorted(templates.items()):
         normalized = _normalize_template(template)
         parser[name] = {
@@ -309,11 +331,20 @@ def save_templates(templates: Dict[str, Dict[str, Any]], path: str = TEMPLATE_FI
             "audio": str(normalized["audio"]).lower(),
             "audio_codec": normalized["audio_codec"],
             "audio_bitrate": normalized["audio_bitrate"],
+            "audio_languages": normalized["audio_languages"],
+            "include_untagged_audio": str(
+                normalized["include_untagged_audio"]
+            ).lower(),
             "subtitles": str(normalized["subtitles"]).lower(),
             "resolution": normalized["resolution"],
             "crf": str(normalized["crf"]),
             "preset": normalized["preset"],
+            "rate_control": normalized["rate_control"],
+            "video_bitrate": normalized["video_bitrate"],
             "ten_bit": str(normalized["ten_bit"]).lower(),
+            "video_copy": str(normalized["video_copy"]).lower(),
+            "fix_timestamps": str(normalized["fix_timestamps"]).lower(),
+            "extra_ffmpeg_args": normalized["extra_ffmpeg_args"],
         }
 
     directory = os.path.dirname(path)

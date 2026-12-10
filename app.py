@@ -31,8 +31,11 @@ from ffmpeg_utils import (
     ffmpeg_available,
     format_video_bitrate_ffmpeg,
     get_media_duration,
+    get_audio_stream_indexes,
     get_encoder_display_name,
     normalize_preset,
+    parse_audio_languages,
+    parse_ffmpeg_extra_args,
     parse_video_bitrate_mbps,
     run_ffmpeg,
     validate_ten_bit_support,
@@ -47,6 +50,7 @@ from i18n import (
     save_language,
     set_language,
 )
+from queue_store import load_conversion_queue, save_conversion_queue
 
 FFMPEG_STALL_TIMEOUT_SECONDS = 180
 SUPPORTED_VIDEO_EXTENSIONS = (".mkv", ".mp4", ".avi", ".mov", ".wmv")
@@ -105,11 +109,34 @@ class VideoConverterApp(ctk.CTk):
         self.hardware_encoder = tk.StringVar(value="qsv")
         self.output_10bit = tk.BooleanVar(value=False)
         self.includi_sottotitoli = tk.BooleanVar(value=True)
+        self.include_untagged_audio = tk.BooleanVar(value=True)
+        self.video_copy = tk.BooleanVar(value=False)
+        self.fix_timestamps = tk.BooleanVar(value=False)
         self.video_bitrate_var = tk.StringVar(value="5")
         self.file_status = {}
         self.file_rows = {}
         self.queue_paths = []
-        self.selected_queue_path = None
+        self.queue_records = {}
+        self.queue_load_error = None
+        self.queue_save_error_shown = False
+        try:
+            for entry in load_conversion_queue():
+                path = entry["path"]
+                self.queue_paths.append(path)
+                self.queue_records[path] = {
+                    "template_name": entry["template_name"],
+                    "template": entry["template"],
+                    "output_path": entry["output_path"],
+                }
+                self.file_status[path] = {
+                    "percent": entry["percent"],
+                    "state": entry["state"],
+                }
+        except (OSError, ValueError) as error:
+            self.queue_load_error = str(error)
+        self.selected_queue_path = (
+            self.queue_paths[0] if self.queue_paths else None
+        )
         self.background_results = Queue()
         self.background_poll_scheduled = False
         self.folder_scan_active = False
@@ -229,6 +256,13 @@ class VideoConverterApp(ctk.CTk):
 
         self.apply_template(self._first_template_name())
         self.on_codec_change()
+        if self.queue_load_error is not None:
+            messagebox.showerror(
+                _("Coda non caricata"),
+                _("Impossibile recuperare la coda salvata:\n{error}").format(
+                    error=self.queue_load_error
+                ),
+            )
 
     def seleziona_scheda(self, nome_scheda):
         tab = self.settings_tab if nome_scheda == _("Impostazioni") else self.execution_tab
@@ -303,17 +337,35 @@ class VideoConverterApp(ctk.CTk):
             "audio": audio_codec != "Nessuno",
             "audio_codec": audio_codec,
             "audio_bitrate": self.cmb_audio_bitrate.get(),
+            "audio_languages": self.in_audio_languages.get().strip(),
+            "include_untagged_audio": bool(self.include_untagged_audio.get()),
             "subtitles": bool(self.includi_sottotitoli.get()),
             "resolution": self._resolution_value(self.cmb_resolution.get()),
             "crf": int(self.sld_qualita.get()),
             "preset": self.cmb_preset.get(),
+            "rate_control": (
+                "bitrate"
+                if self.cmb_rate_control.get() == _("Bitrate medio")
+                else "quality"
+            ),
+            "video_bitrate": self.cmb_video_bitrate.get(),
             "ten_bit": bool(self.output_10bit.get()),
+            "video_copy": bool(self.video_copy.get()),
+            "fix_timestamps": bool(self.fix_timestamps.get()),
+            "extra_ffmpeg_args": self.in_extra_ffmpeg_args.get(),
         }
 
     def refresh_template_list(self):
         names = self._template_names()
         display_names = [self._template_display_name(name) for name in names]
         self.cmb_template.configure(values=display_names)
+        if hasattr(self, "cmb_queue_template"):
+            self.cmb_queue_template.configure(values=display_names)
+            if (
+                self._template_key(self.cmb_queue_template.get()) not in names
+                and names
+            ):
+                self.cmb_queue_template.set(display_names[0])
         if names:
             current = self._template_key(self.cmb_template.get())
             if current not in names:
@@ -522,6 +574,21 @@ class VideoConverterApp(ctk.CTk):
             )
             self.chk_10bit.pack(anchor="w", pady=(3, 1))
 
+            self.chk_video_copy = ctk.CTkCheckBox(
+                video_frame,
+                text=_("Copia traccia video (senza ricodifica)"),
+                variable=self.video_copy,
+                command=self.on_video_copy_change,
+            )
+            self.chk_video_copy.pack(anchor="w", pady=(3, 1))
+            self.chk_fix_timestamps = ctk.CTkCheckBox(
+                video_frame,
+                text=_("Riallinea timestamp audio/video"),
+                variable=self.fix_timestamps,
+                command=self.on_fix_timestamps_change,
+            )
+            self.chk_fix_timestamps.pack(anchor="w", pady=(3, 1))
+
             quality_preset_frame = ctk.CTkFrame(video_frame, fg_color="transparent")
             quality_preset_frame.pack(fill="x", pady=(3, 1))
             quality_preset_frame.grid_columnconfigure(0, weight=3)
@@ -562,44 +629,10 @@ class VideoConverterApp(ctk.CTk):
             self.cmb_preset.pack(fill="x", pady=1)
 
             ctk.CTkLabel(
-                video_frame,
-                text=_("Modalità video:"),
+                audio_frame,
+                text=_("Codec audio (Copia = nessuna ricodifica):"),
                 font=("Arial", 10, "bold"),
             ).pack(pady=(3, 1))
-            self.cmb_rate_control = ctk.CTkComboBox(
-                video_frame,
-                values=[_("Qualità (CRF)"), _("Bitrate medio")],
-                state="readonly",
-                command=self.on_rate_control_change,
-            )
-            self.cmb_rate_control.set(_("Qualità (CRF)"))
-            self.cmb_rate_control.pack(pady=1, fill="x")
-
-            ctk.CTkLabel(
-                video_frame,
-                text=_("Bitrate video (Mbps o kbit/s, es. 850k):"),
-                font=("Arial", 10, "bold"),
-            ).pack(pady=(3, 1))
-            self.cmb_video_bitrate = ctk.CTkComboBox(
-                video_frame,
-                values=[
-                    "0.5", "0.85", "1", "1.5", "2", "3", "4", "5",
-                    "6", "8", "10", "12", "15", "20",
-                ],
-                variable=self.video_bitrate_var,
-                state="disabled",
-            )
-            self.cmb_video_bitrate.pack(pady=1, fill="x")
-            self.lbl_rate_control_info = ctk.CTkLabel(
-                video_frame,
-                text=_("In modalità CRF il bitrate è solo un riferimento."),
-                text_color="gray",
-                wraplength=250,
-                justify="left",
-            )
-            self.lbl_rate_control_info.pack(anchor="w", pady=(1, 3))
-
-            ctk.CTkLabel(audio_frame, text=_("Codec audio:"), font=("Arial", 10, "bold")).pack(pady=(3, 1))
             self.cmb_audio_codec = ctk.CTkComboBox(
                 audio_frame,
                 values=[self._audio_codec_display_name(value) for value in AUDIO_CODEC_OPTIONS],
@@ -618,12 +651,80 @@ class VideoConverterApp(ctk.CTk):
             self.cmb_audio_bitrate.set("160k")
             self.cmb_audio_bitrate.pack(pady=1, fill="x")
 
+            ctk.CTkLabel(
+                audio_frame,
+                text=_("Lingue audio (vuoto = tutte):"),
+                font=("Arial", 10, "bold"),
+            ).pack(pady=(3, 1))
+            self.in_audio_languages = ctk.CTkEntry(
+                audio_frame,
+                placeholder_text=_("es. ita,eng"),
+            )
+            self.in_audio_languages.pack(pady=1, fill="x")
+            self.chk_include_untagged_audio = ctk.CTkCheckBox(
+                audio_frame,
+                text=_("Includi tracce senza lingua"),
+                variable=self.include_untagged_audio,
+            )
+            self.chk_include_untagged_audio.pack(anchor="w", pady=(2, 4))
+
+            ctk.CTkLabel(
+                audio_frame,
+                text=_("Modalità video:"),
+                font=("Arial", 10, "bold"),
+            ).pack(pady=(3, 1))
+            self.cmb_rate_control = ctk.CTkComboBox(
+                audio_frame,
+                values=[_("Qualità (CRF)"), _("Bitrate medio")],
+                state="readonly",
+                command=self.on_rate_control_change,
+            )
+            self.cmb_rate_control.set(_("Qualità (CRF)"))
+            self.cmb_rate_control.pack(pady=1, fill="x")
+
+            ctk.CTkLabel(
+                audio_frame,
+                text=_("Bitrate video (Mbps o kbit/s, es. 850k):"),
+                font=("Arial", 10, "bold"),
+            ).pack(pady=(3, 1))
+            self.cmb_video_bitrate = ctk.CTkComboBox(
+                audio_frame,
+                values=[
+                    "0.5", "0.85", "1", "1.5", "2", "3", "4", "5",
+                    "6", "8", "10", "12", "15", "20",
+                ],
+                variable=self.video_bitrate_var,
+                state="disabled",
+            )
+            self.cmb_video_bitrate.pack(pady=1, fill="x")
+            self.lbl_rate_control_info = ctk.CTkLabel(
+                audio_frame,
+                text=_("In modalità CRF il bitrate è solo un riferimento."),
+                text_color="gray",
+                wraplength=250,
+                justify="left",
+            )
+            self.lbl_rate_control_info.pack(anchor="w", pady=(1, 3))
+
             self.chk_subs = ctk.CTkCheckBox(
                 audio_frame,
                 text=_("Includi sottotitoli (formato originale in MKV)"),
                 variable=self.includi_sottotitoli,
             )
             self.chk_subs.pack(anchor="w", pady=(6, 3))
+
+            extra_args_frame = ctk.CTkFrame(frame, fg_color="transparent")
+            extra_args_frame.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(8, 0))
+            ctk.CTkLabel(
+                extra_args_frame,
+                text=_("Opzioni FFmpeg aggiuntive:"),
+                font=("Arial", 10, "bold"),
+            ).pack(anchor="w", pady=(0, 1))
+            self.in_extra_ffmpeg_args = ctk.CTkEntry(
+                extra_args_frame,
+                placeholder_text=_('es. -movflags +faststart'),
+            )
+            self.in_extra_ffmpeg_args.pack(fill="x", pady=(1, 4))
 
         self.add_folder_section("Codec & qualità", builder, row, column, columnspan)
 
@@ -724,7 +825,7 @@ class VideoConverterApp(ctk.CTk):
 
         queue_panel = ctk.CTkFrame(layout, fg_color="#101010", corner_radius=12)
         queue_panel.grid(row=0, column=1, sticky="nsew", padx=(8, 0))
-        queue_panel.grid_rowconfigure(4, weight=1)
+        queue_panel.grid_rowconfigure(5, weight=1)
         queue_panel.grid_columnconfigure(0, weight=1)
         queue_header = ctk.CTkFrame(queue_panel, fg_color="transparent")
         queue_header.grid(row=0, column=0, sticky="ew", padx=10, pady=(8, 4))
@@ -753,13 +854,44 @@ class VideoConverterApp(ctk.CTk):
             command=self.svuota_coda,
         )
         self.btn_svuota_coda.pack(side="left", padx=4)
+        queue_template_controls = ctk.CTkFrame(
+            queue_panel,
+            fg_color="transparent",
+        )
+        queue_template_controls.grid(
+            row=2,
+            column=0,
+            sticky="ew",
+            padx=8,
+            pady=(0, 4),
+        )
+        queue_template_controls.grid_columnconfigure(0, weight=1)
+        self.cmb_queue_template = ctk.CTkComboBox(
+            queue_template_controls,
+            values=[
+                self._template_display_name(name)
+                for name in self._template_names()
+            ],
+            state="readonly",
+        )
+        self.cmb_queue_template.grid(row=0, column=0, sticky="ew", padx=(0, 4))
+        self.cmb_queue_template.set(
+            self._template_display_name(self._first_template_name())
+        )
+        self.btn_assign_queue_template = ctk.CTkButton(
+            queue_template_controls,
+            text=_("Applica a tutta la coda"),
+            width=190,
+            command=self.assign_template_to_queue,
+        )
+        self.btn_assign_queue_template.grid(row=0, column=1, padx=(4, 0))
         self.barra_progresso = ctk.CTkProgressBar(queue_panel)
         self.barra_progresso.set(0)
-        self.barra_progresso.grid(row=2, column=0, sticky="ew", padx=12, pady=(2, 0))
+        self.barra_progresso.grid(row=3, column=0, sticky="ew", padx=12, pady=(2, 0))
         self.lbl_stato = ctk.CTkLabel(queue_panel, text=_("Pronto"), text_color="gray", anchor="w")
-        self.lbl_stato.grid(row=3, column=0, sticky="ew", padx=12, pady=(0, 4))
+        self.lbl_stato.grid(row=4, column=0, sticky="ew", padx=12, pady=(0, 4))
         self.file_list_frame = ctk.CTkScrollableFrame(queue_panel, fg_color="#171717")
-        self.file_list_frame.grid(row=4, column=0, sticky="nsew", padx=8, pady=(2, 8))
+        self.file_list_frame.grid(row=5, column=0, sticky="nsew", padx=8, pady=(2, 8))
 
         log_panel = ctk.CTkFrame(self.execution_frame, fg_color="transparent")
         log_panel.grid(row=1, column=0, sticky="ew", padx=4, pady=(0, 4))
@@ -785,14 +917,60 @@ class VideoConverterApp(ctk.CTk):
         )
         self.btn_copia_log.grid(row=2, column=0, sticky="e", padx=4, pady=(0, 4))
         self.aggiorna_lista_coda()
+        if self.selected_queue_path in self.queue_records:
+            self.mostra_preview_video(self.selected_queue_path)
 
     def reset_status_file_list(self, file_names):
-        self.file_status = {path: {"percent": 0, "state": "In attesa"} for path in file_names}
+        for path in file_names:
+            current = self.file_status.get(path, {})
+            if not current.get("state", "").startswith("Completato"):
+                self.file_status[path] = {"percent": 0, "state": "In attesa"}
         self.after(0, self.build_file_status_rows)
 
     def update_file_status(self, file_name, percent, state):
+        previous = self.file_status.get(file_name)
         self.file_status[file_name] = {"percent": percent, "state": state}
+        if (
+            previous is None
+            or previous.get("state") != state
+            or percent == 100
+        ):
+            self._save_conversion_queue()
         self.after(0, self.update_file_status_row, file_name, percent, state)
+
+    def _save_conversion_queue(self):
+        entries = []
+        for path in self.queue_paths:
+            record = self.queue_records.get(path)
+            if record is None:
+                continue
+            status = self.file_status.get(
+                path,
+                {"percent": 0, "state": "In attesa"},
+            )
+            entries.append(
+                {
+                    "path": path,
+                    "template_name": record["template_name"],
+                    "template": record["template"],
+                    "output_path": record.get("output_path"),
+                    "percent": status["percent"],
+                    "state": status["state"],
+                }
+            )
+        try:
+            save_conversion_queue(entries)
+        except (OSError, TypeError, ValueError) as error:
+            if not self.queue_save_error_shown:
+                self.queue_save_error_shown = True
+                self.after(
+                    0,
+                    messagebox.showerror,
+                    _("Coda non salvata"),
+                    _("Impossibile salvare la coda:\n{error}").format(error=error),
+                )
+        else:
+            self.queue_save_error_shown = False
 
     def build_file_status_rows(self):
         for child in self.file_list_frame.winfo_children():
@@ -825,6 +1003,19 @@ class VideoConverterApp(ctk.CTk):
             file_label.grid(row=0, column=0, sticky="ew", padx=(2, 8))
             file_label.bind("<Button-1>", lambda _event, selected_path=path: self.seleziona_file_coda(selected_path))
 
+            record = self.queue_records.get(path, {})
+            template_label = ctk.CTkLabel(
+                row,
+                text=_("Template: {name}").format(
+                    name=self._template_display_name(
+                        record.get("template_name", self._first_template_name())
+                    )
+                ),
+                anchor="w",
+                text_color="gray",
+            )
+            template_label.grid(row=1, column=0, sticky="ew", padx=(2, 8))
+
             status_label = ctk.CTkLabel(
                 row,
                 text=f"{details['percent']:3d}%  {_(details['state'])}",
@@ -841,16 +1032,16 @@ class VideoConverterApp(ctk.CTk):
                 corner_radius=4,
             )
             progress_bar.set(details["percent"] / 100)
-            progress_bar.grid(row=1, column=0, columnspan=2, sticky="ew", padx=2, pady=(4, 0))
+            progress_bar.grid(row=2, column=0, columnspan=2, sticky="ew", padx=2, pady=(4, 0))
 
-            self.file_rows[path] = (status_label, progress_bar)
+            self.file_rows[path] = (status_label, progress_bar, template_label)
 
     def update_file_status_row(self, file_path, percent, state):
         widgets = self.file_rows.get(file_path)
         if widgets is None:
             return
 
-        status_label, progress_bar = widgets
+        status_label, progress_bar = widgets[:2]
         status_label.configure(text=f"{percent:3d}%  {_(state)}")
         progress_bar.set(percent / 100)
 
@@ -938,6 +1129,7 @@ class VideoConverterApp(ctk.CTk):
         added = sum(self.aggiungi_file_coda(file_path, refresh=False) for file_path in files)
         if added:
             self.aggiorna_lista_coda()
+            self._save_conversion_queue()
         skipped = len(files) - added
         self.lbl_cartella.configure(
             text=_("{folder}: {added} aggiunti, {skipped} gia in coda").format(
@@ -960,12 +1152,19 @@ class VideoConverterApp(ctk.CTk):
             return False
 
         self.queue_paths.append(normalized_path)
+        template_name = self._template_key(self.cmb_template.get())
+        self.queue_records[normalized_path] = {
+            "template_name": template_name,
+            "template": self._current_template_data(),
+            "output_path": None,
+        }
         self.file_status[normalized_path] = {"percent": 0, "state": "In attesa"}
         if self.selected_queue_path is None:
             self.selected_queue_path = normalized_path
             self.mostra_preview_video(normalized_path)
         if refresh:
             self.aggiorna_lista_coda()
+            self._save_conversion_queue()
         return True
 
     def seleziona_file_coda(self, file_path):
@@ -973,11 +1172,45 @@ class VideoConverterApp(ctk.CTk):
         self.mostra_preview_video(file_path)
         self.build_file_status_rows()
 
+    def assign_template_to_queue(self):
+        template_name = self._template_key(self.cmb_queue_template.get())
+        if not self.queue_paths or template_name not in TEMPLATE_PRESETS:
+            return
+
+        template = dict(TEMPLATE_PRESETS[template_name])
+        changed_any = False
+        for path in self.queue_paths:
+            record = self.queue_records[path]
+            changed = (
+                record["template_name"] != template_name
+                or record["template"] != template
+            )
+            if not changed:
+                continue
+
+            self.queue_records[path] = {
+                "template_name": template_name,
+                "template": dict(template),
+                "output_path": None,
+            }
+            status = self.file_status.get(path, {})
+            if status.get("state", "").startswith("Completato"):
+                self.file_status[path] = {
+                    "percent": 0,
+                    "state": "In attesa",
+                }
+            changed_any = True
+
+        if changed_any:
+            self._save_conversion_queue()
+            self.build_file_status_rows()
+
     def rimuovi_file_coda(self):
         if self.selected_queue_path not in self.queue_paths:
             return
         removed_path = self.selected_queue_path
         self.queue_paths.remove(removed_path)
+        self.queue_records.pop(removed_path, None)
         self.file_status.pop(removed_path, None)
         self.selected_queue_path = self.queue_paths[0] if self.queue_paths else None
         if self.selected_queue_path:
@@ -985,6 +1218,7 @@ class VideoConverterApp(ctk.CTk):
         else:
             self.mostra_messaggio_preview(_("Seleziona un file in coda"))
         self.aggiorna_lista_coda()
+        self._save_conversion_queue()
 
     def svuota_coda(self):
         if self.active_process is not None:
@@ -994,6 +1228,7 @@ class VideoConverterApp(ctk.CTk):
             )
             return
         self.queue_paths.clear()
+        self.queue_records.clear()
         self.file_status.clear()
         self.selected_queue_path = None
         self.mostra_messaggio_preview(_("Seleziona un file in coda"))
@@ -1001,6 +1236,7 @@ class VideoConverterApp(ctk.CTk):
         self.lbl_stato.configure(text=_("Pronto"), text_color="gray")
         self.lbl_cartella.configure(text=_("Coda vuota"), text_color="gray")
         self.aggiorna_lista_coda()
+        self._save_conversion_queue()
 
     def set_queue_editing_enabled(self, enabled):
         state = "normal" if enabled else "disabled"
@@ -1011,8 +1247,10 @@ class VideoConverterApp(ctk.CTk):
             self.btn_svuota_coda,
             self.btn_scegli_output,
             self.btn_auto_output,
+            self.btn_assign_queue_template,
         ):
             button.configure(state=state)
+        self.cmb_queue_template.configure(state="readonly" if enabled else "disabled")
         self.in_output_directory.configure(state=state)
 
     def on_audio_codec_change(self):
@@ -1020,6 +1258,9 @@ class VideoConverterApp(ctk.CTk):
         encoder = AUDIO_CODEC_OPTIONS[codec]
         bitrate_state = "disabled" if encoder in {"copy", "flac", "none"} else "readonly"
         self.cmb_audio_bitrate.configure(state=bitrate_state)
+        audio_state = "disabled" if encoder == "none" else "normal"
+        self.in_audio_languages.configure(state=audio_state)
+        self.chk_include_untagged_audio.configure(state=audio_state)
 
     def set_hardware_encoder(self, encoder):
         if encoder not in {"software", "qsv", "nvenc", "amd"}:
@@ -1197,12 +1438,43 @@ class VideoConverterApp(ctk.CTk):
         audio_codec = str(template.get("audio_codec", audio_default))
         self.cmb_audio_codec.set(self._audio_codec_display_name(audio_codec))
         self.cmb_audio_bitrate.set(str(template.get("audio_bitrate", "160k")))
+        self.in_audio_languages.delete(0, tk.END)
+        self.in_audio_languages.insert(
+            0,
+            str(template.get("audio_languages", "")),
+        )
+        self.include_untagged_audio.set(
+            bool(template.get("include_untagged_audio", True))
+        )
         self.includi_sottotitoli.set(bool(template["subtitles"]))
         self.sld_qualita.set(int(template["crf"]))
         self.cmb_preset.set(normalize_preset(str(template["preset"])).title())
+        rate_control = str(template.get("rate_control", "quality"))
+        self.cmb_rate_control.set(
+            _("Bitrate medio") if rate_control == "bitrate" else _("Qualità (CRF)")
+        )
+        self.cmb_video_bitrate.set(str(template.get("video_bitrate", "5")))
         self.output_10bit.set(bool(template.get("ten_bit", False)))
+        self.video_copy.set(bool(template.get("video_copy", False)))
+        self.fix_timestamps.set(bool(template.get("fix_timestamps", False)))
+        self.in_extra_ffmpeg_args.delete(0, tk.END)
+        self.in_extra_ffmpeg_args.insert(
+            0,
+            str(template.get("extra_ffmpeg_args", "")),
+        )
+        self.on_video_copy_change()
+        self.on_fix_timestamps_change()
         self.on_codec_change()
         self.on_audio_codec_change()
+        self.on_rate_control_change()
+
+    def on_video_copy_change(self):
+        state = "disabled" if self.video_copy.get() else "normal"
+        self.chk_fix_timestamps.configure(state=state)
+
+    def on_fix_timestamps_change(self):
+        state = "disabled" if self.fix_timestamps.get() else "normal"
+        self.chk_video_copy.configure(state=state)
 
     def aggiorna_label_crf(self, valore):
         self.lbl_crf.configure(text=f"CRF: {int(valore)}")
@@ -1407,7 +1679,7 @@ class VideoConverterApp(ctk.CTk):
         self.btn_stop.configure(state="disabled")
         self.lbl_stato.configure(text=_("Arresto encoding in corso..."), text_color="orange")
 
-    def _run_ffmpeg_with_progress(self, command, input_path, duration, output_fps, index, total):
+    def _run_ffmpeg_with_progress(self, command, input_path, duration, index, total):
         processo = run_ffmpeg(command)
         self.active_process = processo
         if self.stop_event.is_set() and processo.poll() is None:
@@ -1437,17 +1709,24 @@ class VideoConverterApp(ctk.CTk):
             if riga is end_of_output:
                 reader_finished = True
             elif riga is not None:
-                if riga.startswith("frame="):
+                if riga.startswith("out_time_ms="):
+                    try:
+                        output_time_us = int(riga.split("=", 1)[1])
+                        if duration and output_time_us >= 0:
+                            percentuale = min(
+                                99,
+                                int(output_time_us / 1_000_000 / duration * 100),
+                            )
+                            self.update_file_status(input_path, percentuale, "In corso")
+                            self.barra_progresso.set((index + percentuale / 100) / total)
+                    except ValueError:
+                        pass
+                elif riga.startswith("frame="):
                     try:
                         frame_corrente = int(riga.split("=", 1)[1])
                         if frame_corrente > last_frame:
                             last_frame = frame_corrente
                             last_progress_time = time.monotonic()
-                            if duration:
-                                frame_stimati = duration * output_fps
-                                percentuale = min(99, int(frame_corrente / frame_stimati * 100))
-                                self.update_file_status(input_path, percentuale, "In corso")
-                                self.barra_progresso.set((index + percentuale / 100) / total)
                     except ValueError:
                         pass
                 self.scrivi_nel_log(riga)
@@ -1473,43 +1752,25 @@ class VideoConverterApp(ctk.CTk):
             messagebox.showerror(_("Errore"), _("FFmpeg non trovato nel PATH del sistema."))
             return
 
-        file_da_convertire = list(self.queue_paths)
-        if not file_da_convertire:
+        queued_paths = list(self.queue_paths)
+        if not queued_paths:
             messagebox.showerror(_("Coda vuota"), _("Aggiungi almeno un video alla coda prima di avviare."))
             return
 
-        codec_label = self.cmb_codec.get()
-        codec_value = next(codec.value for codec in CODECS if codec.label == codec_label)
-        output_ext = self.cmb_output.get()
-        hardware_encoder = self.hardware_encoder.get()
-        if codec_value == "vp9" and hardware_encoder != "software":
-            hardware_encoder = "software"
-            self.set_hardware_encoder(hardware_encoder)
-        hardware_active = hardware_encoder != "software"
-        ten_bit = bool(self.output_10bit.get())
-        if ten_bit:
-            try:
-                validate_ten_bit_support(codec_value, hardware_encoder)
-            except (OSError, ValueError) as error:
-                messagebox.showerror(_("Output 10-bit non supportato"), str(error))
-                return
-        self.update_encoding_indicator(codec_value, hardware_encoder)
-        audio_codec = self._audio_codec_value(self.cmb_audio_codec.get())
-        audio_bitrate = self.cmb_audio_bitrate.get()
-        rate_control = (
-            "bitrate"
-            if self.cmb_rate_control.get() == _("Bitrate medio")
-            else "quality"
-        )
-        try:
-            video_bitrate_mbps = parse_video_bitrate_mbps(
-                self.cmb_video_bitrate.get()
-            ) if rate_control == "bitrate" else 5
-        except ValueError as error:
-            messagebox.showerror(_("Bitrate video non valido"), str(error))
+        file_da_convertire = [
+            path
+            for path in queued_paths
+            if not self.file_status.get(path, {}).get("state", "").startswith(
+                "Completato"
+            )
+        ]
+        if not file_da_convertire:
+            messagebox.showinfo(
+                _("Coda completata"),
+                _("Non ci sono conversioni in attesa."),
+            )
             return
-        video_bitrate = format_video_bitrate_ffmpeg(video_bitrate_mbps)
-        include_subtitles = bool(self.includi_sottotitoli.get())
+
         output_directory = self.output_directory_var.get().strip()
         if output_directory:
             output_directory = os.path.abspath(
@@ -1525,23 +1786,108 @@ class VideoConverterApp(ctk.CTk):
                 return
         self.salva_destinazione_output()
 
-        self.reset_status_file_list(file_da_convertire)
+        self.reset_status_file_list(queued_paths)
         self.stop_event.clear()
         self.btn_avvia.configure(state="disabled", text=_("Conversione in corso..."))
         self.btn_stop.configure(state="normal")
         self.set_queue_editing_enabled(False)
         self.pulisci_log()
         totale = len(file_da_convertire)
-        output_fps = 25
         reserved_output_paths = set()
 
         for indice, input_path in enumerate(file_da_convertire):
             if self.stop_event.is_set():
                 break
+            template = self.queue_records[input_path]["template"]
+            codec_value = normalize_codec_value(str(template.get("codec", "AV1")))
+            output_ext = str(template.get("output", "mkv"))
+            hardware_encoder = str(
+                template.get(
+                    "hardware_encoder",
+                    "qsv" if bool(template.get("qsv", True)) else "software",
+                )
+            )
+            if codec_value == "vp9":
+                hardware_encoder = "software"
+            video_copy = bool(template.get("video_copy", False))
+            hardware_active = hardware_encoder != "software" and not video_copy
+            ten_bit = bool(template.get("ten_bit", False))
+            audio_codec = self._audio_codec_value(
+                str(template.get("audio_codec", "AAC"))
+            )
+            audio_bitrate = str(template.get("audio_bitrate", "160k"))
+            include_subtitles = bool(template.get("subtitles", True))
+            fix_timestamps = bool(template.get("fix_timestamps", False))
+            extra_ffmpeg_args = str(template.get("extra_ffmpeg_args", ""))
+            rate_control = str(template.get("rate_control", "quality"))
+            preset = str(template.get("preset", "slow"))
+            resolution = str(template.get("resolution", "Originale"))
+            try:
+                if hardware_encoder not in {"software", "qsv", "nvenc", "amd"}:
+                    raise ValueError(
+                        _("Encoder hardware non valido nel template.")
+                    )
+                if ten_bit and not video_copy:
+                    validate_ten_bit_support(codec_value, hardware_encoder)
+                normalize_preset(preset)
+                if resolution not in RESOLUTION_PRESETS:
+                    raise ValueError(_("Risoluzione non valida nel template."))
+                parse_ffmpeg_extra_args(extra_ffmpeg_args)
+                if video_copy and fix_timestamps:
+                    raise ValueError(
+                        _("La copia video non può essere combinata con il riallineamento.")
+                    )
+                if (
+                    fix_timestamps
+                    and AUDIO_CODEC_OPTIONS[audio_codec] == "copy"
+                ):
+                    raise ValueError(
+                        _(
+                            "Per riallineare l'audio, seleziona un codec audio diverso "
+                            "da 'Copia' oppure disattiva il riallineamento."
+                        )
+                    )
+                if rate_control not in {"quality", "bitrate"}:
+                    raise ValueError(_("Modalità bitrate non valida nel template."))
+                video_bitrate_mbps = (
+                    parse_video_bitrate_mbps(
+                        str(template.get("video_bitrate", "5"))
+                    )
+                    if rate_control == "bitrate"
+                    else 5
+                )
+                audio_languages = str(template.get("audio_languages", "")).strip()
+                selected_audio_languages = parse_audio_languages(audio_languages)
+                audio_stream_indexes = None
+                if (
+                    AUDIO_CODEC_OPTIONS[audio_codec] != "none"
+                    and selected_audio_languages
+                ):
+                    audio_stream_indexes = get_audio_stream_indexes(
+                        input_path,
+                        audio_languages,
+                        bool(template.get("include_untagged_audio", True)),
+                    )
+            except (KeyError, OSError, ValueError) as error:
+                self.update_file_status(input_path, 0, "Errore")
+                self.btn_avvia.configure(state="normal", text=_("Avvia conversione"))
+                self.btn_stop.configure(state="disabled")
+                self.set_queue_editing_enabled(True)
+                messagebox.showerror(
+                    _("Impostazioni non valide"),
+                    _("Impossibile elaborare {file}:\n{error}").format(
+                        file=os.path.basename(input_path),
+                        error=error,
+                    ),
+                )
+                return
+
+            video_bitrate = format_video_bitrate_ffmpeg(video_bitrate_mbps)
             self.update_encoding_indicator(codec_value, hardware_encoder)
             file = os.path.basename(input_path)
             nome_base = os.path.splitext(file)[0]
-            if output_directory:
+            output_path = self.queue_records[input_path].get("output_path")
+            if output_path is None and output_directory:
                 output_path = get_unique_output_path(
                     output_directory,
                     nome_base,
@@ -1549,10 +1895,15 @@ class VideoConverterApp(ctk.CTk):
                     reserved_output_paths,
                 )
                 reserved_output_paths.add(os.path.normcase(os.path.abspath(output_path)))
-            else:
+            elif output_path is None:
                 cartella_output = os.path.join(os.path.dirname(input_path), "Convertiti")
                 os.makedirs(cartella_output, exist_ok=True)
                 output_path = os.path.join(cartella_output, f"{nome_base}.{output_ext}")
+            self.queue_records[input_path]["output_path"] = output_path
+            reserved_output_paths.add(
+                os.path.normcase(os.path.abspath(output_path))
+            )
+            self._save_conversion_queue()
             durata_video = get_media_duration(input_path)
 
             self.update_file_status(input_path, 0, "In corso")
@@ -1572,27 +1923,44 @@ class VideoConverterApp(ctk.CTk):
                 "input_path": input_path,
                 "output_path": output_path,
                 "codec_value": codec_value,
-                "crf": int(self.sld_qualita.get()),
-                "preset": self.cmb_preset.get(),
+                "crf": int(template.get("crf", 28)),
+                "preset": preset,
                 "audio_codec": audio_codec,
                 "audio_bitrate": audio_bitrate,
                 "include_subtitles": include_subtitles,
-                "resolution": self._resolution_value(self.cmb_resolution.get()),
-                "force_fps": output_fps,
+                "resolution": resolution,
+                "audio_stream_indexes": audio_stream_indexes,
                 "rate_control": rate_control,
                 "video_bitrate": video_bitrate,
                 "hardware_encoder": hardware_encoder,
                 "ten_bit": ten_bit,
+                "video_copy": video_copy,
+                "fix_timestamps": fix_timestamps,
+                "extra_ffmpeg_args": extra_ffmpeg_args,
             }
-            comando = build_ffmpeg_command(
-                use_qsv=hardware_encoder == "qsv",
-                **command_options,
-            )
+            try:
+                comando = build_ffmpeg_command(
+                    use_qsv=hardware_encoder == "qsv",
+                    **command_options,
+                )
+            except (KeyError, ValueError) as error:
+                self.update_file_status(input_path, 0, "Errore")
+                self.btn_avvia.configure(state="normal", text=_("Avvia conversione"))
+                self.btn_stop.configure(state="disabled")
+                self.set_queue_editing_enabled(True)
+                messagebox.showerror(
+                    _("Impostazioni non valide"),
+                    _("Impossibile elaborare {file}:\n{error}").format(
+                        file=file,
+                        error=error,
+                    ),
+                )
+                return
             self.scrivi_nel_log(
                 "FFmpeg command: " + subprocess.list2cmdline(comando) + "\n"
             )
             returncode = self._run_ffmpeg_with_progress(
-                comando, input_path, durata_video, output_fps, indice, totale
+                comando, input_path, durata_video, indice, totale
             )
 
             if self.stop_event.is_set():
@@ -1626,7 +1994,7 @@ class VideoConverterApp(ctk.CTk):
                     "FFmpeg command: " + subprocess.list2cmdline(comando) + "\n"
                 )
                 returncode = self._run_ffmpeg_with_progress(
-                    comando, input_path, durata_video, output_fps, indice, totale
+                    comando, input_path, durata_video, indice, totale
                 )
                 used_software_fallback = True
                 conversion_failed = (

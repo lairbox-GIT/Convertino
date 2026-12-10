@@ -1,9 +1,15 @@
 import os
 import tempfile
 import unittest
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
-from app import find_supported_video_files, get_unique_output_path
-from config import load_output_directory, save_output_directory
+from app import (
+    VideoConverterApp,
+    find_supported_video_files,
+    get_unique_output_path,
+)
+from config import TEMPLATE_PRESETS, load_output_directory, save_output_directory
 
 
 class FindSupportedVideoFilesTests(unittest.TestCase):
@@ -61,6 +67,119 @@ class OutputDirectoryTests(unittest.TestCase):
                 reserved_paths,
             )
             self.assertEqual(os.path.basename(third_path), "movie (3).mkv")
+
+
+class QueueTemplateTests(unittest.TestCase):
+    def test_assigning_template_applies_to_the_entire_queue(self):
+        template_name = next(iter(TEMPLATE_PRESETS))
+        app = SimpleNamespace(
+            queue_paths=["movie.mkv", "episode.mkv"],
+            queue_records={
+                "movie.mkv": {
+                    "template_name": "Old template",
+                    "template": {"codec": "h264"},
+                    "output_path": "old-output.mkv",
+                },
+                "episode.mkv": {
+                    "template_name": "Old template",
+                    "template": {"codec": "h265"},
+                    "output_path": "old-episode.mkv",
+                },
+            },
+            file_status={
+                "movie.mkv": {"percent": 100, "state": "Completato"},
+                "episode.mkv": {"percent": 35, "state": "In corso"},
+            },
+            cmb_queue_template=SimpleNamespace(get=lambda: template_name),
+            _template_key=lambda value: value,
+            _save_conversion_queue=Mock(),
+            build_file_status_rows=Mock(),
+        )
+
+        VideoConverterApp.assign_template_to_queue(app)
+
+        for path in app.queue_paths:
+            self.assertEqual(app.queue_records[path]["template_name"], template_name)
+            self.assertEqual(
+                app.queue_records[path]["template"],
+                TEMPLATE_PRESETS[template_name],
+            )
+            self.assertIsNone(app.queue_records[path]["output_path"])
+        self.assertEqual(
+            app.file_status["movie.mkv"],
+            {"percent": 0, "state": "In attesa"},
+        )
+        self.assertEqual(
+            app.file_status["episode.mkv"],
+            {"percent": 35, "state": "In corso"},
+        )
+        app._save_conversion_queue.assert_called_once_with()
+        app.build_file_status_rows.assert_called_once_with()
+
+    def test_saved_queue_entries_include_template_and_retry_output_path(self):
+        entry = {
+            "path": "movie.mkv",
+            "template_name": "Archive",
+            "template": {"codec": "h265"},
+            "output_path": "output/movie.mkv",
+        }
+        app = SimpleNamespace(
+            queue_paths=["movie.mkv"],
+            queue_records={"movie.mkv": entry},
+            file_status={
+                "movie.mkv": {
+                    "percent": 35,
+                    "state": "In corso",
+                }
+            },
+            queue_save_error_shown=False,
+        )
+        with patch("app.save_conversion_queue") as save:
+            VideoConverterApp._save_conversion_queue(app)
+
+        save.assert_called_once_with(
+            [
+                {
+                    "path": "movie.mkv",
+                    "template_name": "Archive",
+                    "template": {"codec": "h265"},
+                    "output_path": "output/movie.mkv",
+                    "percent": 35,
+                    "state": "In corso",
+                }
+            ]
+        )
+
+    def test_assigning_same_template_keeps_completed_state_and_output_path(self):
+        template_name = next(iter(TEMPLATE_PRESETS))
+        app = SimpleNamespace(
+            queue_paths=["movie.mkv"],
+            queue_records={
+                "movie.mkv": {
+                    "template_name": template_name,
+                    "template": dict(TEMPLATE_PRESETS[template_name]),
+                    "output_path": "output/movie.mkv",
+                }
+            },
+            file_status={"movie.mkv": {"percent": 100, "state": "Completato"}},
+            cmb_queue_template=SimpleNamespace(get=lambda: template_name),
+            _template_key=lambda value: value,
+            _save_conversion_queue=Mock(),
+            build_file_status_rows=Mock(),
+        )
+
+        VideoConverterApp.assign_template_to_queue(app)
+
+        self.assertEqual(
+            app.file_status["movie.mkv"],
+            {"percent": 100, "state": "Completato"},
+        )
+        self.assertEqual(
+            app.queue_records["movie.mkv"]["output_path"],
+            "output/movie.mkv",
+        )
+        app._save_conversion_queue.assert_not_called()
+        app.build_file_status_rows.assert_not_called()
 
 
 if __name__ == "__main__":

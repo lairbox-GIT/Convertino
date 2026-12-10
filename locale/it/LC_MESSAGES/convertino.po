@@ -9,3 +9,57 @@ msgid "{count} file"
 msgid_plural "{count} files"
 msgstr[0] "{count} file"
 msgstr[1] "{count} file"
+
+msgid "Lingue audio (vuoto = tutte):"
+msgstr "Lingue audio (vuoto = tutte):"
+
+msgid "es. ita,eng"
+msgstr "es. ita,eng"
+
+msgid "Includi tracce senza lingua"
+msgstr "Includi tracce senza lingua"
+
+msgid "Assegna template"
+msgstr "Assegna template"
+
+msgid "Template: {name}"
+msgstr "Template: {name}"
+
+msgid "Coda non caricata"
+msgstr "Coda non caricata"
+
+msgid "Impossibile recuperare la coda salvata:\n{error}"
+msgstr "Impossibile recuperare la coda salvata:\n{error}"
+
+msgid "Coda non salvata"
+msgstr "Coda non salvata"
+
+msgid "Impossibile salvare la coda:\n{error}"
+msgstr "Impossibile salvare la coda:\n{error}"
+
+msgid "Coda completata"
+msgstr "Coda completata"
+
+msgid "Non ci sono conversioni in attesa."
+msgstr "Non ci sono conversioni in attesa."
+
+msgid "Impostazioni non valide"
+msgstr "Impostazioni non valide"
+
+msgid "Modalità bitrate non valida nel template."
+msgstr "Modalità bitrate non valida nel template."
+
+msgid "Impossibile elaborare {file}:\n{error}"
+msgstr "Impossibile elaborare {file}:\n{error}"
+
+msgid "Codec audio (Copia = nessuna ricodifica):"
+msgstr "Codec audio (Copia = nessuna ricodifica):"
+
+msgid "Encoder hardware non valido nel template."
+msgstr "Encoder hardware non valido nel template."
+
+msgid "Risoluzione non valida nel template."
+msgstr "Risoluzione non valida nel template."
+
+msgid "Applica a tutta la coda"
+msgstr "Applica a tutta la coda"

@@ -125,11 +125,38 @@ msgstr "Im CRF-Modus dient die Bitrate nur als Richtwert."
 msgid "Codec audio:"
 msgstr "Audio-Codec:"
 
+msgid "Codec audio (Copia = tutte le tracce):"
+msgstr "Audio-Codec (Kopieren = alle Spuren):"
+
+msgid "Copia traccia video (senza ricodifica)"
+msgstr "Videospur kopieren (ohne Neukodierung)"
+
+msgid "Riallinea timestamp audio/video"
+msgstr "Audio-/Video-Zeitstempel korrigieren"
+
 msgid "Bitrate audio:"
 msgstr "Audio-Bitrate:"
 
 msgid "Includi sottotitoli (formato originale in MKV)"
 msgstr "Untertitel einschließen (Originalformat in MKV)"
+
+msgid "Opzioni FFmpeg aggiuntive:"
+msgstr "Zusätzliche FFmpeg-Optionen:"
+
+msgid "es. -movflags +faststart"
+msgstr "z. B. -movflags +faststart"
+
+msgid "Opzioni FFmpeg non valide"
+msgstr "Ungültige FFmpeg-Optionen"
+
+msgid "La copia video non può essere combinata con il riallineamento."
+msgstr "Das Kopieren des Videos kann nicht mit der Zeitstempelkorrektur kombiniert werden."
+
+msgid "Per riallineare l'audio, seleziona un codec audio diverso da 'Copia' oppure disattiva il riallineamento."
+msgstr "Wählen Sie zur Zeitstempelkorrektur einen anderen Audio-Codec als „Kopieren“ oder deaktivieren Sie die Korrektur."
+
+msgid "Invalid additional FFmpeg options: {error}"
+msgstr "Ungültige zusätzliche FFmpeg-Optionen: {error}"
 
 msgid "Durata filmato (minuti):"
 msgstr "Videolänge (Minuten):"
@@ -240,6 +267,60 @@ msgstr "Info"
 
 msgid "Inserisci un nome per salvare il preset."
 msgstr "Geben Sie einen Namen ein, um die Voreinstellung zu speichern."
+
+msgid "Lingue audio (vuoto = tutte):"
+msgstr "Audiosprachen (leer = alle):"
+
+msgid "es. ita,eng"
+msgstr "z. B. ita,eng"
+
+msgid "Includi tracce senza lingua"
+msgstr "Spuren ohne Sprachkennzeichnung einschließen"
+
+msgid "Assegna template"
+msgstr "Vorlage zuweisen"
+
+msgid "Template: {name}"
+msgstr "Vorlage: {name}"
+
+msgid "Coda non caricata"
+msgstr "Warteschlange nicht geladen"
+
+msgid "Impossibile recuperare la coda salvata:\n{error}"
+msgstr "Gespeicherte Warteschlange konnte nicht wiederhergestellt werden:\n{error}"
+
+msgid "Coda non salvata"
+msgstr "Warteschlange nicht gespeichert"
+
+msgid "Impossibile salvare la coda:\n{error}"
+msgstr "Warteschlange konnte nicht gespeichert werden:\n{error}"
+
+msgid "Coda completata"
+msgstr "Warteschlange abgeschlossen"
+
+msgid "Non ci sono conversioni in attesa."
+msgstr "Es stehen keine Konvertierungen aus."
+
+msgid "Impostazioni non valide"
+msgstr "Ungültige Einstellungen"
+
+msgid "Modalità bitrate non valida nel template."
+msgstr "Die Vorlage enthält einen ungültigen Bitratenmodus."
+
+msgid "Impossibile elaborare {file}:\n{error}"
+msgstr "{file} konnte nicht verarbeitet werden:\n{error}"
+
+msgid "Codec audio (Copia = nessuna ricodifica):"
+msgstr "Audio-Codec (Kopieren = keine Neukodierung):"
+
+msgid "Encoder hardware non valido nel template."
+msgstr "Die Vorlage enthält einen ungültigen Hardware-Encoder."
+
+msgid "Risoluzione non valida nel template."
+msgstr "Die Vorlage enthält eine ungültige Auflösung."
+
+msgid "Applica a tutta la coda"
+msgstr "Auf ganze Warteschlange"
 
 msgid "Preset salvato"
 msgstr "Voreinstellung gespeichert"

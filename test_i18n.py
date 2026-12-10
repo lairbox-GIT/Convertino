@@ -85,6 +85,13 @@ class I18nTests(unittest.TestCase):
             "fr": "2 fichiers",
             "de": "2 Dateien",
         }
+        expected_queue_button = {
+            "it": "Applica a tutta la coda",
+            "en": "Apply to the entire queue",
+            "es": "Aplicar a toda la cola",
+            "fr": "Appliquer à toute la file",
+            "de": "Auf ganze Warteschlange",
+        }
         expected_calculator_bitrates = {
             "it": "Bitrate video per il calcolo (Mbps o kbit/s, es. 850k):",
             "en": "Video bitrate for calculation (Mbps or kbit/s, e.g. 850k):",
@@ -104,6 +111,10 @@ class I18nTests(unittest.TestCase):
                 self.assertEqual(
                     i18n.ngettext("{count} file", "{count} files", 2),
                     expected_plural[language],
+                )
+                self.assertEqual(
+                    i18n._("Applica a tutta la coda"),
+                    expected_queue_button[language],
                 )
                 formatted_estimate = i18n._(
                     "~{size:.0f} MB ({gigabytes:.2f} GB), "

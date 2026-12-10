@@ -125,11 +125,38 @@ msgstr "En modo CRF, la tasa de bits solo es una referencia."
 msgid "Codec audio:"
 msgstr "Códec de audio:"
 
+msgid "Codec audio (Copia = tutte le tracce):"
+msgstr "Códec de audio (Copiar = todas las pistas):"
+
+msgid "Copia traccia video (senza ricodifica)"
+msgstr "Copiar pista de vídeo (sin recodificar)"
+
+msgid "Riallinea timestamp audio/video"
+msgstr "Sincronizar marcas de tiempo de audio/vídeo"
+
 msgid "Bitrate audio:"
 msgstr "Tasa de bits de audio:"
 
 msgid "Includi sottotitoli (formato originale in MKV)"
 msgstr "Incluir subtítulos (formato original en MKV)"
+
+msgid "Opzioni FFmpeg aggiuntive:"
+msgstr "Opciones adicionales de FFmpeg:"
+
+msgid "es. -movflags +faststart"
+msgstr "p. ej. -movflags +faststart"
+
+msgid "Opzioni FFmpeg non valide"
+msgstr "Opciones de FFmpeg no válidas"
+
+msgid "La copia video non può essere combinata con il riallineamento."
+msgstr "La copia de vídeo no se puede combinar con la corrección de marcas de tiempo."
+
+msgid "Per riallineare l'audio, seleziona un codec audio diverso da 'Copia' oppure disattiva il riallineamento."
+msgstr "Para sincronizar las marcas de tiempo, selecciona un códec de audio distinto de «Copiar» o desactiva la corrección."
+
+msgid "Invalid additional FFmpeg options: {error}"
+msgstr "Opciones adicionales de FFmpeg no válidas: {error}"
 
 msgid "Durata filmato (minuti):"
 msgstr "Duración del vídeo (minutos):"
@@ -240,6 +267,60 @@ msgstr "Información"
 
 msgid "Inserisci un nome per salvare il preset."
 msgstr "Introduce un nombre para guardar el ajuste."
+
+msgid "Lingue audio (vuoto = tutte):"
+msgstr "Idiomas de audio (vacío = todos):"
+
+msgid "es. ita,eng"
+msgstr "p. ej., ita,eng"
+
+msgid "Includi tracce senza lingua"
+msgstr "Incluir pistas sin etiqueta de idioma"
+
+msgid "Assegna template"
+msgstr "Asignar plantilla"
+
+msgid "Template: {name}"
+msgstr "Plantilla: {name}"
+
+msgid "Coda non caricata"
+msgstr "Cola no cargada"
+
+msgid "Impossibile recuperare la coda salvata:\n{error}"
+msgstr "No se pudo restaurar la cola guardada:\n{error}"
+
+msgid "Coda non salvata"
+msgstr "Cola no guardada"
+
+msgid "Impossibile salvare la coda:\n{error}"
+msgstr "No se pudo guardar la cola:\n{error}"
+
+msgid "Coda completata"
+msgstr "Cola completada"
+
+msgid "Non ci sono conversioni in attesa."
+msgstr "No hay conversiones pendientes."
+
+msgid "Impostazioni non valide"
+msgstr "Configuración no válida"
+
+msgid "Modalità bitrate non valida nel template."
+msgstr "El modo de tasa de bits de la plantilla no es válido."
+
+msgid "Impossibile elaborare {file}:\n{error}"
+msgstr "No se pudo procesar {file}:\n{error}"
+
+msgid "Codec audio (Copia = nessuna ricodifica):"
+msgstr "Códec de audio (Copiar = sin recodificación):"
+
+msgid "Encoder hardware non valido nel template."
+msgstr "La plantilla contiene un codificador de hardware no válido."
+
+msgid "Risoluzione non valida nel template."
+msgstr "La plantilla contiene una resolución no válida."
+
+msgid "Applica a tutta la coda"
+msgstr "Aplicar a toda la cola"
 
 msgid "Preset salvato"
 msgstr "Ajuste guardado"

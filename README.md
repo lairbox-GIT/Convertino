@@ -1,130 +1,82 @@
-\# 🎬 Convertino `v0.1.0-alpha`
+# Convertino `v0.1.1-alpha`
 
+Convertino is a straightforward Windows GUI for converting videos with FFmpeg.
 
-
-\*\*A clean, "easy-peasy" FFmpeg frontend for busy human beings. No fuss, no hassle.\*\*
-
-
-
-> ⚠️ \*\*Disclaimer \& Project Status\*\*
-
-> This project is currently in \*\*Alpha (`v0.1.0-alpha`)\*\*. I am a former programmer having fun \*vibe coding\* a practical tool in my spare time. Because this software is built experimentally, bugs may occur. \*\*Use at your own risk:\*\* I take no responsibility for any corrupted video files, data loss, or unexpected behavior. Always keep a backup of your original videos!
-
-
-
-\---
+> **Project status: Alpha 0.1.1**
+>
+> This is experimental software and may contain bugs. Keep backups of your
+> original media. Use at your own risk.
 
 <p align="center">
-  <img src="assets/grumpyware-badge.jpg" alt="Grumpy Ware Logo" width="180">
+  <img src="assets/grumpyware-badge.jpg" alt="Grumpy Ware logo" width="180">
 </p>
 
 <p align="center">
-  <img src="assets/Screenshot.png" alt="Convertino Screenshot" width="750">
+  <img src="assets/Screenshot.png" alt="Convertino screenshot" width="750">
 </p>
 
-\## ✨ What is Convertino?
-
-FFmpeg is the undisputed king of video processing, and tools like HandBrake are fantastic—but sometimes you don't want to study a technical manual just to convert a few videos.
-
-
-
-\*\*Convertino\*\* was born as a quick tool between friends and evolved into a lightweight, zero-friction FFmpeg GUI designed for everyday people: \*\*easy-peasy, no fuss, no hassle.\*\*
-
-
-
-\## 🚀 Current Features (`v0.1.0-alpha`)
-
-\* \*\*Single \& Batch Conversion:\*\* Convert one video on the fly or queue up an entire batch of files at once.
-
-\* \*\*Zero-Headache Audio:\*\* Automatically converts and preserves \*\*all\*\* audio tracks (manual track selection is intentionally skipped \*for now\* to keep things simple).
-
-\* \*\*CBR Size Estimator:\*\* Built-in handy tool to check and predict your final file size when using Constant Bitrate (CBR).
-
-\* \*\*Multi-language Out of the Box:\*\* Available in \*\*5 languages\*\*:
-
-&#x20; \* 🇮🇹 Italian
-
-&#x20; \* 🇬🇧 English
-
-&#x20; \* 🇫🇷 French
-
-&#x20; \* 🇩🇪 German
-
-&#x20; \* 🇪🇸 Spanish
-
-\* \*\*Quick Launch:\*\* Ready to run directly via Python or using the included silent Windows launcher (`Convertino.bat`).
-
-
-
-\---
-
-
-
-\## 🗺️ Roadmap \& Future Vision
-
-I'm working on this project in my spare time, so any suggestion or feedback is warmly welcomed! Here is what's planned next:
-
-\* \*\*Cross-Platform Ports:\*\* Bringing Convertino to \*\*Linux\*\* and \*\*macOS\*\*.
-
-\* \*\*A "Grumpy Ware" Media Suite:\*\* If people find this useful, I plan to build a small suite of dead-simple companion tools—for splitting/merging videos and adding or removing audio tracks—all built with the same philosophy: \*software designed for grumpy people, no manuals required\*.
-
-
-
-\---
-
-
-
-\## 🛠️ How to Run
-
-
-
-\### Prerequisites
-
-Make sure you have \*\*FFmpeg\*\* installed on your Windows system (added to your Windows `PATH`) or placed inside the project directory.
-
-
-
-\### Running from Source (Python)
-
-1\. Clone or download this repository:
-
-&#x20;  ```bash
-
-&#x20;  git clone https://github.com
-
-&#x20;  cd Convertino
-
-&#x20;  ```
-
-2\. Install any required dependencies (if applicable) and run:
-
-&#x20;  ```bash
-
-&#x20;  python main.py
-
-&#x20;  ```
-
-&#x20;  \*(Or simply double-click `Convertino.bat` on Windows to launch it cleanly without a console window).\*
-
-
-
-\---
-
-
-
-\## 🤝 Contributing \& Feedback
-
-Since this is a hobby project in early alpha, feedback, tips, and Pull Requests are very welcome!
-
-\* \*\*Got an idea or found a bug?\*\* Open an \*Issue\* and share your thoughts.
-
-\* \*\*Want to improve a translation?\*\* Check the `locale/` folder—no coding skills required!
-
-
-
-\## 📄 License
-
-Distributed under the \*\*MIT License\*\*. See `LICENSE` for more information.
-
-
-
+## Features
+
+- Convert individual videos or process a batch from a queue.
+- Save the queue between runs. Completed items stay completed; interrupted or
+  unfinished conversions can be resumed, with each item retaining its template
+  and output path.
+- Apply one conversion template to the entire queue.
+- Preserve the source resolution and frame rate with **Originale** settings.
+  Resolution presets rescale video, and frame rate changes only when requested.
+- Convert all audio tracks by default, or select tracks by language tags such as
+  `ita,eng`. Untagged tracks are included by default.
+- Copy audio without re-encoding, or copy the video stream to remux without
+  re-encoding it.
+- Estimate output size for Constant Bitrate (CBR), use supported hardware
+  encoders, and add FFmpeg output options.
+- Use the interface in Italian, English, French, German, or Spanish.
+
+## What's new in Alpha 0.1.1
+
+- Video conversion keeps the source resolution and frame rate when using the
+  original settings.
+- Audio tracks can be selected by language.
+- The conversion queue persists across restarts and supports resuming unfinished
+  work.
+- Templates can be applied to all queued videos at once.
+
+## Requirements
+
+- Windows
+- Python and the packages listed in `requirements.txt` when running from source
+- FFmpeg available on `PATH` or in the project directory
+
+## Run from source
+
+```bash
+git clone https://github.com/lairbox-GIT/Convertino.git
+cd Convertino
+python -m pip install -r requirements.txt
+python main.py
+```
+
+On Windows, `Convertino.bat` can also be used to launch the application.
+
+## Additional options
+
+- **Copia** for the audio codec keeps audio streams without re-encoding.
+- **Copia traccia video** remuxes the original video stream; video filters,
+  resolution, and frame-rate settings are ignored.
+- Audio language tags are matched against stream metadata. Leave the field
+  empty to keep all audio tracks.
+- **Riallinea timestamp audio/video** can help with missing timestamps and
+  timing drift. It requires video re-encoding and cannot be combined with audio
+  copy.
+- **Opzioni FFmpeg aggiuntive** accepts FFmpeg output arguments, for example
+  `-movflags +faststart`. Arguments are passed directly to FFmpeg without
+  invoking a shell; quote values containing spaces.
+
+## Contributing and feedback
+
+Suggestions, bug reports, and pull requests are welcome. Translation catalogs
+are in `locale/`.
+
+## License
+
+Convertino is distributed under the MIT License. See [LICENSE](LICENSE).

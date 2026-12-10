@@ -125,11 +125,38 @@ msgstr "En mode CRF, le débit n'est qu'une référence."
 msgid "Codec audio:"
 msgstr "Codec audio :"
 
+msgid "Codec audio (Copia = tutte le tracce):"
+msgstr "Codec audio (Copier = toutes les pistes) :"
+
+msgid "Copia traccia video (senza ricodifica)"
+msgstr "Copier la piste vidéo (sans réencodage)"
+
+msgid "Riallinea timestamp audio/video"
+msgstr "Réaligner les horodatages audio/vidéo"
+
 msgid "Bitrate audio:"
 msgstr "Débit audio :"
 
 msgid "Includi sottotitoli (formato originale in MKV)"
 msgstr "Inclure les sous-titres (format d'origine en MKV)"
+
+msgid "Opzioni FFmpeg aggiuntive:"
+msgstr "Options FFmpeg supplémentaires :"
+
+msgid "es. -movflags +faststart"
+msgstr "ex. -movflags +faststart"
+
+msgid "Opzioni FFmpeg non valide"
+msgstr "Options FFmpeg non valides"
+
+msgid "La copia video non può essere combinata con il riallineamento."
+msgstr "La copie vidéo ne peut pas être combinée à la correction des horodatages."
+
+msgid "Per riallineare l'audio, seleziona un codec audio diverso da 'Copia' oppure disattiva il riallineamento."
+msgstr "Pour corriger les horodatages, sélectionnez un codec audio autre que « Copier » ou désactivez cette correction."
+
+msgid "Invalid additional FFmpeg options: {error}"
+msgstr "Options FFmpeg supplémentaires non valides : {error}"
 
 msgid "Durata filmato (minuti):"
 msgstr "Durée de la vidéo (minutes) :"
@@ -240,6 +267,60 @@ msgstr "Info"
 
 msgid "Inserisci un nome per salvare il preset."
 msgstr "Saisissez un nom pour enregistrer le préréglage."
+
+msgid "Lingue audio (vuoto = tutte):"
+msgstr "Langues audio (vide = toutes) :"
+
+msgid "es. ita,eng"
+msgstr "ex. ita,eng"
+
+msgid "Includi tracce senza lingua"
+msgstr "Inclure les pistes sans langue indiquée"
+
+msgid "Assegna template"
+msgstr "Attribuer le préréglage"
+
+msgid "Template: {name}"
+msgstr "Préréglage : {name}"
+
+msgid "Coda non caricata"
+msgstr "File d’attente non chargé"
+
+msgid "Impossibile recuperare la coda salvata:\n{error}"
+msgstr "Impossible de restaurer la file enregistrée :\n{error}"
+
+msgid "Coda non salvata"
+msgstr "File d’attente non enregistrée"
+
+msgid "Impossibile salvare la coda:\n{error}"
+msgstr "Impossible d’enregistrer la file :\n{error}"
+
+msgid "Coda completata"
+msgstr "File d’attente terminée"
+
+msgid "Non ci sono conversioni in attesa."
+msgstr "Aucune conversion n’est en attente."
+
+msgid "Impostazioni non valide"
+msgstr "Paramètres non valides"
+
+msgid "Modalità bitrate non valida nel template."
+msgstr "Le mode de débit du préréglage n’est pas valide."
+
+msgid "Impossibile elaborare {file}:\n{error}"
+msgstr "Impossible de traiter {file} :\n{error}"
+
+msgid "Codec audio (Copia = nessuna ricodifica):"
+msgstr "Codec audio (Copie = sans réencodage) :"
+
+msgid "Encoder hardware non valido nel template."
+msgstr "Le préréglage contient un encodeur matériel non valide."
+
+msgid "Risoluzione non valida nel template."
+msgstr "Le préréglage contient une résolution non valide."
+
+msgid "Applica a tutta la coda"
+msgstr "Appliquer à toute la file"
 
 msgid "Preset salvato"
 msgstr "Préréglage enregistré"

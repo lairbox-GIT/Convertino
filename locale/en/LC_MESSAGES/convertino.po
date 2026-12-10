@@ -125,11 +125,38 @@ msgstr "In CRF mode, the bitrate is only a reference."
 msgid "Codec audio:"
 msgstr "Audio codec:"
 
+msgid "Codec audio (Copia = tutte le tracce):"
+msgstr "Audio codec (Copy = all tracks):"
+
+msgid "Copia traccia video (senza ricodifica)"
+msgstr "Copy video stream (no re-encoding)"
+
+msgid "Riallinea timestamp audio/video"
+msgstr "Resync audio/video timestamps"
+
 msgid "Bitrate audio:"
 msgstr "Audio bitrate:"
 
 msgid "Includi sottotitoli (formato originale in MKV)"
 msgstr "Include subtitles (original format in MKV)"
+
+msgid "Opzioni FFmpeg aggiuntive:"
+msgstr "Additional FFmpeg options:"
+
+msgid "es. -movflags +faststart"
+msgstr "e.g. -movflags +faststart"
+
+msgid "Opzioni FFmpeg non valide"
+msgstr "Invalid FFmpeg options"
+
+msgid "La copia video non può essere combinata con il riallineamento."
+msgstr "Video copy cannot be combined with timestamp correction."
+
+msgid "Per riallineare l'audio, seleziona un codec audio diverso da 'Copia' oppure disattiva il riallineamento."
+msgstr "To resync timestamps, select an audio codec other than 'Copy' or disable timestamp correction."
+
+msgid "Invalid additional FFmpeg options: {error}"
+msgstr "Invalid additional FFmpeg options: {error}"
 
 msgid "Durata filmato (minuti):"
 msgstr "Video duration (minutes):"
@@ -240,6 +267,60 @@ msgstr "Info"
 
 msgid "Inserisci un nome per salvare il preset."
 msgstr "Enter a name to save the preset."
+
+msgid "Lingue audio (vuoto = tutte):"
+msgstr "Audio languages (blank = all):"
+
+msgid "es. ita,eng"
+msgstr "e.g. ita,eng"
+
+msgid "Includi tracce senza lingua"
+msgstr "Include tracks without a language tag"
+
+msgid "Assegna template"
+msgstr "Assign template"
+
+msgid "Template: {name}"
+msgstr "Template: {name}"
+
+msgid "Coda non caricata"
+msgstr "Queue not loaded"
+
+msgid "Impossibile recuperare la coda salvata:\n{error}"
+msgstr "Could not restore the saved queue:\n{error}"
+
+msgid "Coda non salvata"
+msgstr "Queue not saved"
+
+msgid "Impossibile salvare la coda:\n{error}"
+msgstr "Could not save the queue:\n{error}"
+
+msgid "Coda completata"
+msgstr "Queue completed"
+
+msgid "Non ci sono conversioni in attesa."
+msgstr "There are no pending conversions."
+
+msgid "Impostazioni non valide"
+msgstr "Invalid settings"
+
+msgid "Modalità bitrate non valida nel template."
+msgstr "The template contains an invalid bitrate mode."
+
+msgid "Impossibile elaborare {file}:\n{error}"
+msgstr "Could not process {file}:\n{error}"
+
+msgid "Codec audio (Copia = nessuna ricodifica):"
+msgstr "Audio codec (Copy = no re-encoding):"
+
+msgid "Encoder hardware non valido nel template."
+msgstr "The template contains an invalid hardware encoder."
+
+msgid "Risoluzione non valida nel template."
+msgstr "The template contains an invalid resolution."
+
+msgid "Applica a tutta la coda"
+msgstr "Apply to the entire queue"
 
 msgid "Preset salvato"
 msgstr "Preset saved"
